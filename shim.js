@@ -19,7 +19,7 @@
     if(!sess)return null;
     if(sess.exp-60<Date.now()/1000){try{const j=await gotrue('token?grant_type=refresh_token',{refresh_token:sess.refresh});{const n=mkSess(j);n.keep=sess.keep;n.until=sess.until;saveSess(n)}}catch(e){if(e.status===400||e.status===401){saveSess(null);return null}}}
     return sess&&sess.access}
-  window.BLAUTH={configured,user:()=>sess&&sess.user,
+  window.BLAUTH={configured,token,user:()=>sess&&sess.user,
     async signIn(email,pw,keep){const j=await gotrue('token?grant_type=password',{email,password:pw});const n=mkSess(j);n.keep=keep!==false;n.until=Date.now()+(n.keep?30:1)*DAY;saveSess(n)},
     async signUp(email,pw,keep){const j=await gotrue('signup',{email,password:pw});if(j.access_token){const n=mkSess(j);n.keep=keep!==false;n.until=Date.now()+(n.keep?30:1)*DAY;saveSess(n);return {ok:true}}return {ok:false,confirm:true}},
     async reset(email){await gotrue('recover',{email})},

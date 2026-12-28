@@ -711,17 +711,16 @@ function cumOf(co){const c=[0];for(let i=1;i<co.length;i++)c.push(c[i-1]+hav(co[
 async function orsCall(path,body){
   const key=(window.BLCFG&&BLCFG.get().orsKey)||'';
   if(!key)throw Object.assign(new Error('Ajoute ta clé OpenRouteService dans Réglages.'),{user:1});
-  let last;
-  for(const b of ORSB){
-    try{
-      const o=body?{method:'POST',headers:{Authorization:key,'Content-Type':'application/json'},body:JSON.stringify(body)}:{headers:{Authorization:key}};
-      const r=await fetch(b+path,o);
-      if(r.status===401||r.status===403)throw Object.assign(new Error('Clé OpenRouteService refusée : vérifie-la dans Réglages.'),{user:1});
-      if(!r.ok){let m=await r.text();try{const j=JSON.parse(m);m=(j.error&&(j.error.message||j.error))||m}catch(e){}throw Object.assign(new Error(String(m).slice(0,140)),{user:1})}
-      return await r.json();
-    }catch(e){last=e;if(e.user)throw e}
-  }
-  throw Object.assign(new Error('Connexion impossible. Vérifie internet.'),{user:1});
+  const U=window.BL_SUPA_URL,K=window.BL_SUPA_KEY;
+  if(!U||!K)throw Object.assign(new Error('Service de parcours non configuré.'),{user:1});
+  const tk=window.BLAUTH&&BLAUTH.token?await BLAUTH.token():null;
+  if(!tk)throw Object.assign(new Error('Connecte-toi à ton compte (Réglages) pour calculer un parcours.'),{user:1});
+  let r;
+  try{r=await fetch(U+'/functions/v1/ors',{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+tk},body:JSON.stringify({p:path,b:body||null,k:key})})}
+  catch(e){throw Object.assign(new Error('Connexion impossible. Vérifie internet.'),{user:1})}
+  if(r.status===401||r.status===403)throw Object.assign(new Error('Clé OpenRouteService refusée : vérifie-la dans Réglages.'),{user:1});
+  if(!r.ok){let m=await r.text();try{const j=JSON.parse(m);m=(j.error&&(j.error.message||j.error))||m}catch(e){}throw Object.assign(new Error(String(m).slice(0,140)),{user:1})}
+  return await r.json();
 }
 async function orsGeo(txt){
   const m=txt.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
@@ -1040,7 +1039,7 @@ async function importFiles(files){let all=[],bad=[];for(const f of files){try{co
   const have=new Set(S.runs.map(r=>r.id)),seen=S.runs.map(r=>r.date+'|'+r.distKm);const fresh=[];all.forEach(r=>{if(have.has(r.id)||S.runs.some(x=>x.date===r.date&&Math.abs((x.distKm||0)-r.distKm)<0.3)||fresh.some(x=>x.id===r.id))return;fresh.push(r)});
   let ok=0;for(let i=0;i<fresh.length;i+=15){const res=await Promise.all(fresh.slice(i,i+15).map(r=>saveRun(r)));ok+=res.filter(Boolean).length}
   return{found:all.length,added:ok,skipped:all.length-fresh.length,bad}}
-function histCard(){const o=S.histOut;return '<section class="card"><h2>Importer mon historique<small>fichiers de courses</small></h2><p class="muted" style="margin:0 0 10px">Ajoute l’export de tes activités Garmin Connect ou Strava (fichier .csv), ou des courses une par une (.gpx, .tcx). Les doublons sont ignorés.</p><label class="f">Fichiers<input id="histfile" type="file" accept=".csv,.gpx,.tcx,.xml,.txt,text/csv" multiple></label><div class="row" style="margin-top:12px"><button class="btn" data-act="hist" data-busy="hist">Importer</button></div>'+(o?'<p style="margin:10px 0 0"><span class="pill '+(o.added?'good':'warn')+'">'+o.added+' ajoutée'+(o.added>1?'s':'')+'</span> '+(o.skipped?o.skipped+' déjà présente'+(o.skipped>1?'s':'')+' · ':'')+(o.bad.length?'non lu : '+esc(o.bad.join(', ')):'')+'</p>':'')+'<details style="margin-top:10px"><summary class="muted">Où trouver ces fichiers ?</summary><p class="muted" style="margin:8px 0 0">Garmin Connect (sur ordinateur) : Activités, Toutes les activités, puis Exporter en CSV. Strava (sur ordinateur) : Réglages, Mon compte, Télécharger ou supprimer mon compte, puis le fichier activities.csv de l’archive.</p></details></section>'}
+function histCard(){const o=S.histOut;return '<section class="card"><h2>Importer mon historique<small>fichiers de courses</small></h2><p class="muted" style="margin:0 0 10px">Ajoute l’export de tes activités Garmin Connect ou Strava (fichier .csv), ou des courses une par une (.gpx, .tcx). Les doublons sont ignorés.</p><label class="f">Fichiers<input id="histfile" type="file" accept=".csv,.gpx,.tcx,.xml,.txt,.json,text/csv,application/json" multiple></label><div class="row" style="margin-top:12px"><button class="btn" data-act="hist" data-busy="hist">Importer</button></div>'+(o?'<p style="margin:10px 0 0"><span class="pill '+(o.added?'good':'warn')+'">'+o.added+' ajoutée'+(o.added>1?'s':'')+'</span> '+(o.skipped?o.skipped+' déjà présente'+(o.skipped>1?'s':'')+' · ':'')+(o.bad.length?'non lu : '+esc(o.bad.join(', ')):'')+'</p>':'')+'<details style="margin-top:10px"><summary class="muted">Où trouver ces fichiers ?</summary><p class="muted" style="margin:8px 0 0">Garmin Connect (sur ordinateur) : Activités, Toutes les activités, puis Exporter en CSV. Strava (sur ordinateur) : Réglages, Mon compte, Télécharger ou supprimer mon compte, puis le fichier activities.csv de l’archive.</p></details></section>'}
 function accountCard(){
   const A=window.BLAUTH;
   if(!A||!A.configured)return '<section class="card"><h2>Compte<small>mode local</small></h2><p class="muted" style="margin:0">Tes données sont enregistrées dans ce navigateur. Les comptes avec identifiant et mot de passe arrivent bientôt.</p></section>';
@@ -1152,7 +1151,7 @@ document.addEventListener('click',async e=>{
     try{await DB.doc('routes/'+id).set(keep);toast(keep.date?'Parcours programmé':'Parcours enregistré')}catch(er){toast('Enregistrement impossible')}return}
   if(a==='rload'){const x=(S.routes||[]).find(y=>y.id===b.dataset.id);if(x){S.route=x;S.rprops=[x];S.ri=0;render(true)}return}
   if(a==='rdel'){try{await DB.doc('routes/'+b.dataset.id).delete()}catch(er){toast('Suppression impossible')}return}
-  if(a==='hist'){const fs=$('#histfile')&&$('#histfile').files;if(!fs||!fs.length){toast('Choisis un fichier d’abord');return}setBusy('hist',true);toast('Import en cours…');try{S.histOut=await importFiles(Array.from(fs));render(true);toast(S.histOut.added+' course'+(S.histOut.added>1?'s':'')+' ajoutée'+(S.histOut.added>1?'s':''))}catch(er){toast('Import impossible')}finally{setBusy('hist',false)}return}
+  if(a==='hist'){const fs=$('#histfile')&&$('#histfile').files;if(!fs||!fs.length){toast('Choisis un fichier d’abord');return}const jf=Array.from(fs).find(f=>/\.json$/i.test(f.name));if(jf){try{const r=BLDB.import(await jf.text(),false);toast('Importé : '+r);setTimeout(()=>location.reload(),1200)}catch(e){toast('Fichier non reconnu')}return}setBusy('hist',true);toast('Import en cours…');try{S.histOut=await importFiles(Array.from(fs));render(true);toast(S.histOut.added+' course'+(S.histOut.added>1?'s':'')+' ajoutée'+(S.histOut.added>1?'s':''))}catch(er){toast('Import impossible')}finally{setBusy('hist',false)}return}
   if(a==='voice'){
     const txt=(S.form.voice||'').trim();if(!txt){toast('Dicte ou écris d’abord');return}
     if(!SAMPLE){toast('Coach indisponible ici');return}
