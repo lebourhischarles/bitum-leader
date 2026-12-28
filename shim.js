@@ -74,10 +74,16 @@
         const cr=rows.find(r=>r.path==='cfgsync/keys');
         if(cr&&cr.data){const loc=cfg(),add={};CFGK.forEach(k=>{if(!loc[k]&&cr.data[k])add[k]=cr.data[k]});if(Object.keys(add).length)LS.set('bl.cfg',JSON.stringify({...loc,...add}))}
         else if(cfgPick(cfg()).aiKey||cfgPick(cfg()).orsKey)cfgPush();
-        const m={};rows.forEach(r=>{if(r.path.indexOf('cfgsync/')===0)return;const [c,id]=r.path.split('/');(m[c]=m[c]||{})[id]=r.data});mem=m;saveDb()}
+        const m={};rows.forEach(r=>{if(r.path.indexOf('cfgsync/')===0)return;const [c,id]=r.path.split('/');(m[c]=m[c]||{})[id]=r.data});
+        let g={};try{g=JSON.parse(LS.get('bl.db')||'{}')}catch(e){}
+        Object.keys(mem||{}).forEach(c=>{g[c]=Object.assign({},g[c]||{},mem[c])});
+        const miss=[];Object.keys(g).forEach(c=>Object.keys(g[c]).forEach(id=>{if(!(m[c]&&m[c][id])){(m[c]=m[c]||{})[id]=g[c][id];miss.push({path:c+'/'+id,data:g[c][id],updated_at:new Date().toISOString()})}}));
+        for(let i=0;i<miss.length;i+=100)await rest('docs?on_conflict=user_id,path',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(miss.slice(i,i+100))});
+        mem=m;saveDb()}
       else{
         // compte vide : on y envoie les données locales de l'appareil (invité) s'il y en a
         let g={};try{g=JSON.parse(LS.get('bl.db')||'{}')}catch(e){}
+        Object.keys(mem||{}).forEach(c=>{g[c]=Object.assign({},g[c]||{},mem[c])});
         const flat=[];Object.keys(g).forEach(c=>Object.keys(g[c]).forEach(id=>flat.push({path:c+'/'+id,data:g[c][id],updated_at:new Date().toISOString()})));
         if(flat.length){for(let i=0;i<flat.length;i+=100)await rest('docs?on_conflict=user_id,path',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(flat.slice(i,i+100))});mem=g;saveDb()}
       }
