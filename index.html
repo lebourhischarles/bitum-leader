@@ -795,12 +795,17 @@ function paintMap(){
   L.circleMarker(ll[ll.length-1],{radius:6,color:'#fff',fillColor:'#FB7185',fillOpacity:1}).addTo(m);
   m.fitBounds(L.latLngBounds(ll),{padding:[20,20]});
 }
+function locHelp(){
+  if(!S.locErr)return '';
+  const why=S.locErr===1?'La position est bloquée pour cette application.':S.locErr===3?'La position met trop de temps à répondre.':'La position est indisponible.';
+  return '<div style="grid-column:1/-1;border:1px solid var(--line,#2B2672);border-radius:12px;padding:12px;margin-top:4px"><p style="margin:0 0 8px"><b>'+why+'</b></p><ol class="muted" style="margin:0 0 10px;padding-left:20px"><li>Ouvre l’appli <b>Réglages</b> de ton iPhone.</li><li>Va dans <b>Confidentialité et sécurité</b>, puis <b>Service de localisation</b>, et vérifie qu’il est activé.</li><li>Descends à <b>Sites web de Safari</b> (ou <b>Safari</b>) et choisis <b>Lors de l’utilisation</b>.</li><li>Reviens ici et appuie sur Réessayer.</li></ol><div class="row"><button class="btn sm" data-act="rloc">Réessayer</button><button class="btn ghost sm" data-act="rlocx">Saisir l’adresse à la main</button></div></div>'
+}
 function routeCard(){
   const r=S.route,saved=S.routes||[];
   const opt=(k,def,list)=>list.map(([v,l])=>'<option value="'+v+'"'+(rtVal(k,def)===v?' selected':'')+'>'+l+'</option>').join('');
   let h='<section class="card"><h2>Parcours<small>boucle ou A vers B</small></h2><div class="grid2">'+
    '<label class="f" style="grid-column:1/-1">Départ<input id="rt-start" placeholder="Ex. place de la Mairie, Rennes" value="'+esc(rtVal('rt-start',''))+'"></label>'+
-   '<div class="row" style="grid-column:1/-1;margin-top:-4px"><button class="btn ghost sm" data-act="rloc">Utiliser ma position</button></div>'+
+   '<div class="row" style="grid-column:1/-1;margin-top:-4px"><button class="btn ghost sm" data-act="rloc">Utiliser ma position</button></div>'+locHelp()+
    '<label class="f" style="grid-column:1/-1">Arrivée (vide = boucle qui revient au départ)<input id="rt-end" placeholder="Laisser vide pour une boucle" value="'+esc(rtVal('rt-end',''))+'"></label>'+
    '<label class="f">Distance (km)<input id="rt-km" inputmode="decimal" value="'+esc(rtVal('rt-km','10'))+'"></label>'+
    '<label class="f">Pour le jour<input id="rt-date" type="date" value="'+esc(rtVal('rt-date',''))+'"></label>'+
@@ -1050,19 +1055,19 @@ function keysCard(){
   const c=(window.BLCFG&&BLCFG.get())||{},p=c.provider||'anthropic';
   return '<section class="card"><h2>Clés<small>coach et parcours</small></h2><p class="muted" style="margin:0 0 10px">Les clés restent dans ce navigateur, sur cet appareil. Elles servent à appeler le coach IA et le calcul des parcours.</p><div class="grid2">'+
    '<label class="f" style="grid-column:1/-1">Coach IA<select id="k-prov"><option value="anthropic"'+(p==='anthropic'?' selected':'')+'>Claude (Anthropic)</option><option value="openai"'+(p==='openai'?' selected':'')+'>ChatGPT (OpenAI)</option></select></label>'+
-   '<label class="f" style="grid-column:1/-1">Clé IA '+(c.aiKey?'(enregistrée)':'(manquante)')+'<input id="k-ai" type="password" autocomplete="off" placeholder="'+(c.aiKey?'Laisser vide pour la garder':'Colle ta clé ici')+'"></label>'+
-   '<label class="f" style="grid-column:1/-1">Clé OpenRouteService '+(c.orsKey?'(enregistrée)':'(manquante)')+'<input id="k-ors" type="password" autocomplete="off" placeholder="'+(c.orsKey?'Laisser vide pour la garder':'Colle ta clé ici')+'"></label></div>'+
+   '<label class="f" style="grid-column:1/-1">Clé IA '+(c.aiKey?'(enregistrée)':'(manquante)')+'<input id="k-ai" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" style="-webkit-text-security:disc" placeholder="'+(c.aiKey?'Laisser vide pour la garder':'Colle ta clé ici')+'"></label>'+
+   '<label class="f" style="grid-column:1/-1">Clé OpenRouteService '+(c.orsKey?'(enregistrée)':'(manquante)')+'<input id="k-ors" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" style="-webkit-text-security:disc" placeholder="'+(c.orsKey?'Laisser vide pour la garder':'Colle ta clé ici')+'"></label></div>'+
    '<div class="row" style="margin-top:12px"><button class="btn" data-act="savekeys">Enregistrer les clés</button></div>'+
    '<p class="muted" style="margin:10px 0 0">Obtenir une clé : <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude</a> · <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://account.heigit.org/manage/key" target="_blank" rel="noopener">OpenRouteService</a>. Sans clé IA, tout marche sauf le coach et la lecture des captures.</p></section>';
 }
 function backupCard(){return '<section class="card"><h2>Sauvegarde<small>tes données</small></h2><p class="muted" style="margin:0 0 10px">Télécharge une copie de toutes tes séances et de ton profil, ou recharge une sauvegarde.</p><div class="row"><button class="btn ghost" data-act="bkexp">Télécharger ma sauvegarde</button></div><label class="f" style="margin-top:12px">Recharger une sauvegarde (.json)<input id="bkfile" type="file" accept=".json,application/json"></label><div class="row" style="margin-top:10px"><button class="btn ghost" data-act="bkimp">Importer</button></div></section>'}
 function vMore(){
   const p=S.profile;
-  return histCard()+''+accountCard()+keysCard()+backupCard()+
+  return histCard()+keysCard()+backupCard()+
   '<section class="card"><h2>Profil et objectifs</h2><div class="grid2">'+
   setf('p-low','Objectif 10 km, de (m:ss)',fmtT(p.goalLow))+setf('p-high','à (m:ss)',fmtT(p.goalHigh))+setf('p-date','Date de ta course','',p.raceDate,'date')+setf('p-hr','FC max (bpm)',p.hrMax)+setf('p-km','Kilomètres par semaine',p.weeklyKm)+setf('p-kcal','Cible énergie (kcal)',p.kcal)+setf('p-prot','Cible protéines (g)',p.prot)+'</div>'+
   '<label class="f" style="margin-top:10px">Notes pour le coach<textarea id="p-notes" placeholder="Blessures passées, contraintes, préférences">'+esc(p.notes||'')+'</textarea></label><div class="row" style="margin-top:12px"><button class="btn" data-act="saveProfile">Enregistrer</button></div></section>'+
-  '';
+  accountCard();
 }
 function setf(id,l,v,v2,type){return '<label class="f">'+l+'<input id="'+id+'" type="'+(type||'text')+'" value="'+esc(type==='date'?v2:v)+'" '+(type==='date'?'':'inputmode="'+(id==='p-low'||id==='p-high'?'text':'numeric')+'"')+'></label>'}
 
@@ -1127,7 +1132,8 @@ document.addEventListener('click',async e=>{
   if(a==='savekeys'){const o={provider:$('#k-prov').value},ai=$('#k-ai').value.trim(),or=$('#k-ors').value.trim();if(ai)o.aiKey=ai;if(or)o.orsKey=or;BLCFG.set(o);toast('Clés enregistrées');render(true);return}
   if(a==='bkexp'){if(DL){try{await DL.save({filename:'Sauvegarde Bitum Leader '+todayISO()+'.json',data:BLDB.export()});toast('Sauvegarde téléchargée')}catch(e){toast('Téléchargement impossible')}}return}
   if(a==='bkimp'){const f=$('#bkfile')&&$('#bkfile').files[0];if(!f){toast('Choisis un fichier d’abord');return}try{const r=BLDB.import(await f.text(),false);toast('Importé : '+r);setTimeout(()=>location.reload(),1200)}catch(e){toast('Fichier non reconnu')}return}
-  if(a==='rloc'){if(!navigator.geolocation){toast('Position indisponible');return}navigator.geolocation.getCurrentPosition(p=>{S.form['rt-start']=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);render(true)},()=>toast('Position refusée'));return}
+  if(a==='rlocx'){S.locErr=null;render(true);const e=$('#rt-start');if(e)e.focus();return}
+  if(a==='rloc'){S.locErr=null;if(!navigator.geolocation){S.locErr=2;render(true);return}toast('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{S.locErr=null;S.form['rt-start']=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);render(true);toast('Position trouvée')},er=>{S.locErr=er&&er.code||2;render(true)},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});return}
   if(a==='route'){
     setBusy('route',true);
     try{await planRoute();render(true);toast(S.rprops.length+' proposition'+(S.rprops.length>1?'s':'')+' prête'+(S.rprops.length>1?'s':''))}
