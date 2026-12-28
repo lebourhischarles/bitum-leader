@@ -740,7 +740,7 @@ function orsFeat(f){
 async function planRoute(){
   const km=parseFloat(String(rtVal('rt-km','10')).replace(',','.'));if(!(km>0))throw Object.assign(new Error('Indique la distance.'),{user:1});
   const st=(rtVal('rt-start','')||'').trim();if(!st)throw Object.assign(new Error('Indique le départ.'),{user:1});
-  const en=(rtVal('rt-end','')||'').trim(),relief=rtVal('rt-relief','vallonne');
+  const en=rtVal('rt-same','1')==='1'?'':(rtVal('rt-end','')||'').trim(),relief=rtVal('rt-relief','vallonne');
   toast('Je cherche l’adresse…');const s=await orsGeo(st);
   let rs=[];
   const base={elevation:true,instructions:false,extra_info:['waytype']};
@@ -806,7 +806,8 @@ function routeCard(){
   let h='<section class="card"><h2>Parcours<small>boucle ou A vers B</small></h2><div class="grid2">'+
    '<label class="f" style="grid-column:1/-1">Départ<input id="rt-start" placeholder="Ex. place de la Mairie, Rennes" value="'+esc(rtVal('rt-start',''))+'"></label>'+
    '<div class="row" style="grid-column:1/-1;margin-top:-4px"><button class="btn ghost sm" data-act="rloc">Utiliser ma position</button></div>'+locHelp()+
-   '<label class="f" style="grid-column:1/-1">Arrivée (vide = boucle qui revient au départ)<input id="rt-end" placeholder="Laisser vide pour une boucle" value="'+esc(rtVal('rt-end',''))+'"></label>'+
+   '<label class="row" style="grid-column:1/-1;gap:10px;align-items:center;flex-wrap:nowrap"><input id="rt-same" type="checkbox"'+(rtVal('rt-same','1')==='1'?' checked':'')+' style="width:22px;height:22px;flex:none"><span>Arrivée à la même adresse que le départ (boucle)</span></label>'+
+   (rtVal('rt-same','1')==='1'?'':'<label class="f" style="grid-column:1/-1">Adresse d’arrivée<input id="rt-end" placeholder="Ex. gare de Rennes" value="'+esc(rtVal('rt-end',''))+'"></label>')+
    '<label class="f">Distance (km)<input id="rt-km" inputmode="decimal" value="'+esc(rtVal('rt-km','10'))+'"></label>'+
    '<label class="f">Pour le jour<input id="rt-date" type="date" value="'+esc(rtVal('rt-date',''))+'"></label>'+
    '<label class="f" style="grid-column:1/-1">Relief<select id="rt-relief">'+opt('rt-relief','vallonne',[['plat','Plat'],['vallonne','Vallonné'],['cotes','Côtes marquées (trail)']])+'</select></label></div>'+
@@ -1098,7 +1099,8 @@ document.addEventListener('input',e=>{
 function input(){}
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='ref'){S.pred.ref=t.value;render(true)}
+  if(t.id==='rt-same'){S.form['rt-same']=t.checked?'1':'0';render(true)}
+  else if(t.id==='ref'){S.pred.ref=t.value;render(true)}
   else if(t.id==='course'){S.pred.course=t.value;render(true)}
   else if(t.id==='shots'){S.imp.urls.forEach(u=>URL.revokeObjectURL(u));S.imp.files=[...t.files].slice(0,IMG?IMG.maxCount:4);S.imp.urls=S.imp.files.map(f=>URL.createObjectURL(f));S.imp.status=S.imp.files.length+' capture(s) prête(s).';render(true)}
   else if(t.dataset.act==='slot'){S.profile.planDone={...(S.profile.planDone||{}),[t.dataset.key]:t.checked};saveProfile();render(true)}
@@ -1133,7 +1135,7 @@ document.addEventListener('click',async e=>{
   if(a==='bkexp'){if(DL){try{await DL.save({filename:'Sauvegarde Bitum Leader '+todayISO()+'.json',data:BLDB.export()});toast('Sauvegarde téléchargée')}catch(e){toast('Téléchargement impossible')}}return}
   if(a==='bkimp'){const f=$('#bkfile')&&$('#bkfile').files[0];if(!f){toast('Choisis un fichier d’abord');return}try{const r=BLDB.import(await f.text(),false);toast('Importé : '+r);setTimeout(()=>location.reload(),1200)}catch(e){toast('Fichier non reconnu')}return}
   if(a==='rlocx'){S.locErr=null;render(true);const e=$('#rt-start');if(e)e.focus();return}
-  if(a==='rloc'){S.locErr=null;if(!navigator.geolocation){S.locErr=2;render(true);return}toast('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{S.locErr=null;S.form['rt-start']=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);render(true);toast('Position trouvée')},er=>{S.locErr=er&&er.code||2;render(true)},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});return}
+  if(a==='rloc'){S.locErr=null;if(!navigator.geolocation){S.locErr=2;render(true);return}toast('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{S.locErr=null;const la=p.coords.latitude,lo=p.coords.longitude;S.form['rt-start']=la.toFixed(5)+', '+lo.toFixed(5);toast('Je cherche ton adresse…');orsCall('/geocode/reverse?point.lon='+lo+'&point.lat='+la+'&size=1').then(j=>{const f=j.features&&j.features[0];if(f&&f.properties&&f.properties.label)S.form['rt-start']=f.properties.label;render(true);toast('Adresse trouvée')}).catch(()=>{render(true);toast('Position trouvée (adresse indisponible)')})},er=>{S.locErr=er&&er.code||2;render(true)},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});return}
   if(a==='route'){
     setBusy('route',true);
     try{await planRoute();render(true);toast(S.rprops.length+' proposition'+(S.rprops.length>1?'s':'')+' prête'+(S.rprops.length>1?'s':''))}
