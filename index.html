@@ -710,13 +710,12 @@ function hav(a,b){const dl=rad(b[1]-a[1]),dg=rad(b[0]-a[0]),h=Math.sin(dl/2)**2+
 function cumOf(co){const c=[0];for(let i=1;i<co.length;i++)c.push(c[i-1]+hav(co[i-1],co[i]));return c}
 async function orsCall(path,body){
   const key=(window.BLCFG&&BLCFG.get().orsKey)||'';
-  if(!key)throw Object.assign(new Error('Ajoute ta clé OpenRouteService dans Réglages.'),{user:1});
   const U=window.BL_SUPA_URL,K=window.BL_SUPA_KEY;
   if(!U||!K)throw Object.assign(new Error('Service de parcours non configuré.'),{user:1});
   const tk=window.BLAUTH&&BLAUTH.token?await BLAUTH.token():null;
   if(!tk)throw Object.assign(new Error('Connecte-toi à ton compte (Réglages) pour calculer un parcours.'),{user:1});
   let r;
-  try{r=await fetch(U+'/functions/v1/ors',{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+tk},body:JSON.stringify({p:path,b:body||null,k:key})})}
+  try{r=await fetch(U+'/functions/v1/ors',{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+tk},body:JSON.stringify({p:path,b:body||null,k:key||undefined})})}
   catch(e){throw Object.assign(new Error('Connexion impossible. Vérifie internet.'),{user:1})}
   if(r.status===401||r.status===403)throw Object.assign(new Error('Clé OpenRouteService refusée : vérifie-la dans Réglages.'),{user:1});
   if(!r.ok){let m=await r.text();try{const j=JSON.parse(m);m=(j.error&&(j.error.message||j.error))||m}catch(e){}throw Object.assign(new Error(String(m).slice(0,140)),{user:1})}
@@ -1053,12 +1052,12 @@ function lockRow(){
 }
 function keysCard(){
   const c=(window.BLCFG&&BLCFG.get())||{},p=c.provider||'anthropic';
-  return '<section class="card"><h2>Clés<small>coach et parcours</small></h2><p class="muted" style="margin:0 0 10px">Tes clés sont gardées dans ton compte (privées) et retrouvées sur tous tes appareils. Sans compte, elles restent sur cet appareil. Elles servent à appeler le coach IA et le calcul des parcours.</p><div class="grid2">'+
+  return '<section class="card"><h2>Clés<small>coach et parcours</small></h2><p class="muted" style="margin:0 0 10px">Tes clés sont gardées dans ton compte (privées) et retrouvées sur tous tes appareils. Sans compte, elles restent sur cet appareil. Elles servent à appeler le coach IA. Le calcul des parcours est déjà inclus.</p><div class="grid2">'+
    '<label class="f" style="grid-column:1/-1">Coach IA<select id="k-prov"><option value="anthropic"'+(p==='anthropic'?' selected':'')+'>Claude (Anthropic)</option><option value="openai"'+(p==='openai'?' selected':'')+'>ChatGPT (OpenAI)</option></select></label>'+
    '<label class="f" style="grid-column:1/-1">Clé IA '+(c.aiKey?'(enregistrée)':'(manquante)')+'<input id="k-ai" name="cle-ia-a" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="'+(c.aiKey?'Laisser vide pour la garder':'Colle ta clé ici')+'"></label>'+
-   '<label class="f" style="grid-column:1/-1">Clé OpenRouteService '+(c.orsKey?'(enregistrée)':'(manquante)')+'<input id="k-ors" name="cle-ors-b" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="'+(c.orsKey?'Laisser vide pour la garder':'Colle ta clé ici')+'"></label></div>'+
+   '</div>'+
    '<div class="row" style="margin-top:12px"><button class="btn" data-act="savekeys">Enregistrer les clés</button></div>'+
-   '<p class="muted" style="margin:10px 0 0">Obtenir une clé : <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude</a> · <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://account.heigit.org/manage/key" target="_blank" rel="noopener">OpenRouteService</a>. Sans clé IA, tout marche sauf le coach et la lecture des captures.</p></section>';
+   '<p class="muted" style="margin:10px 0 0">Obtenir une clé : <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude</a> · <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a>. Sans clé IA, tout marche sauf le coach et la lecture des captures.</p></section>';
 }
 function backupCard(){return '<section class="card"><h2>Sauvegarde<small>tes données</small></h2><p class="muted" style="margin:0 0 10px">Télécharge une copie de toutes tes séances et de ton profil, ou recharge une sauvegarde.</p><div class="row"><button class="btn ghost" data-act="bkexp">Télécharger ma sauvegarde</button></div><label class="f" style="margin-top:12px">Recharger une sauvegarde (.json)<input id="bkfile" type="file" accept=".json,application/json"></label><div class="row" style="margin-top:10px"><button class="btn ghost" data-act="bkimp">Importer</button></div></section>'}
 function vMore(){
@@ -1130,7 +1129,7 @@ document.addEventListener('click',async e=>{
   if(a==='faceon'){if(!(await BLLOCK.available())){toast('Face ID indisponible sur cet appareil ou ce navigateur');return}try{const u=BLAUTH.user();await BLLOCK.enable(u&&u.email);toast('Face ID activé');render(true)}catch(er){toast('Activation annulée')}return}
   if(a==='faceoff'){BLLOCK.disable();toast('Face ID désactivé');render(true);return}
   if(a==='gologin'){try{localStorage.removeItem('bl.guest')}catch(e){}location.reload();return}
-  if(a==='savekeys'){const o={provider:$('#k-prov').value},ai=$('#k-ai').value.trim(),or=$('#k-ors').value.trim();if(ai)o.aiKey=ai;if(or)o.orsKey=or;BLCFG.set(o);toast('Clés enregistrées');render(true);return}
+  if(a==='savekeys'){const o={provider:$('#k-prov').value},ai=$('#k-ai').value.trim(),ke=$('#k-ors');if(ai)o.aiKey=ai;if(ke&&ke.value.trim())o.orsKey=ke.value.trim();BLCFG.set(o);toast('Clés enregistrées');render(true);return}
   if(a==='bkexp'){if(DL){try{await DL.save({filename:'Sauvegarde Bitum Leader '+todayISO()+'.json',data:BLDB.export()});toast('Sauvegarde téléchargée')}catch(e){toast('Téléchargement impossible')}}return}
   if(a==='bkimp'){const f=$('#bkfile')&&$('#bkfile').files[0];if(!f){toast('Choisis un fichier d’abord');return}try{const r=BLDB.import(await f.text(),false);toast('Importé : '+r);setTimeout(()=>location.reload(),1200)}catch(e){toast('Fichier non reconnu')}return}
   if(a==='rlocx'){S.locErr=null;render(true);const e=$('#rt-start');if(e)e.focus();return}
