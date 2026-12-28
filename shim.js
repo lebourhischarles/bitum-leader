@@ -2,7 +2,10 @@
 (function(){
   const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
   const cfg=()=>{try{return JSON.parse(LS.get('bl.cfg')||'{}')}catch(e){return {}}};
-  window.BLCFG={get:cfg,set:o=>{LS.set('bl.cfg',JSON.stringify({...cfg(),...o}))}};
+  const CFGK=['provider','aiKey','orsKey','model'];
+  const cfgPick=c=>{const o={};CFGK.forEach(k=>{if(c[k])o[k]=c[k]});return o};
+  const cfgPush=()=>{try{if(typeof sess!=='undefined'&&sess&&sess.user)rest('docs?on_conflict=user_id,path',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({path:'cfgsync/keys',data:cfgPick(cfg()),updated_at:new Date().toISOString()})}).catch(()=>{})}catch(e){}};
+  window.BLCFG={get:cfg,set:o=>{LS.set('bl.cfg',JSON.stringify({...cfg(),...o}));cfgPush()}};
 
   /* ---- Compte (Supabase, facultatif) ---- */
   const SU={url:(window.BL_SUPA_URL||'').replace(/\/$/,''),key:window.BL_SUPA_KEY||''};
@@ -67,7 +70,11 @@
     if(!sess)return;
     try{
       const rows=await rest('docs?select=path,data&limit=5000');
-      if(rows&&rows.length){const m={};rows.forEach(r=>{const [c,id]=r.path.split('/');(m[c]=m[c]||{})[id]=r.data});mem=m;saveDb()}
+      if(rows&&rows.length){
+        const cr=rows.find(r=>r.path==='cfgsync/keys');
+        if(cr&&cr.data){const loc=cfg(),add={};CFGK.forEach(k=>{if(!loc[k]&&cr.data[k])add[k]=cr.data[k]});if(Object.keys(add).length)LS.set('bl.cfg',JSON.stringify({...loc,...add}))}
+        else if(cfgPick(cfg()).aiKey||cfgPick(cfg()).orsKey)cfgPush();
+        const m={};rows.forEach(r=>{if(r.path.indexOf('cfgsync/')===0)return;const [c,id]=r.path.split('/');(m[c]=m[c]||{})[id]=r.data});mem=m;saveDb()}
       else{
         // compte vide : on y envoie les données locales de l'appareil (invité) s'il y en a
         let g={};try{g=JSON.parse(LS.get('bl.db')||'{}')}catch(e){}
