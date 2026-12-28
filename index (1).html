@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05051B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bitum Leader">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script src="shim.js"></script>
+<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Bitum Leader</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap">
+<style>
+/* Layout : bandeau dégradé en haut, une colonne de cartes, barre d'onglets fixe en bas, comme une vraie app iPhone. */
+:root{
+  --bg:#05051B; --surface:#15114F; --surface2:#0D0B34; --fg:#F3F1FF; --muted:#A29DD6; --line:#2B2672;
+  --blue:#7C7BFF; --violet:#A06BFF; --cyan:#7DD3FC; --hot:#FF7A93;
+  --good:#34D399; --warn:#FBBF24; --bad:#FB7185;
+  --grad:linear-gradient(135deg,#6A45FF 0%,#A163F7 100%);
+  --shadow:0 8px 30px rgba(0,0,0,.45);
+  --f-display:'Sora',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--f-body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.in{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);background:radial-gradient(120% 90% at 15% 0%,#2A1F8F 0%,rgba(5,5,27,0) 65%);color:#fff;padding-bottom:14px}
+.eyebrow{margin-top:18px;font:600 12px var(--f-body);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.ttl{font:800 44px/1.05 var(--f-display);margin-top:8px;background:linear-gradient(90deg,#9B7BFF,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}
+.cd div{border:1px solid var(--line);border-radius:18px;padding:12px 2px;text-align:center;background:rgba(0,0,0,.35)}
+.cd b{display:block;font:700 28px var(--f-display);font-variant-numeric:tabular-nums}
+.cd span{font:600 10px var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.cardc{text-align:center;padding:18px 10px}
+.lab{font:600 11px var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.02em}
+.brand svg{width:30px;height:30px;flex:none}
+.brand .sp{flex:1}
+.top h1{font-size:27px;line-height:1.1;margin-top:16px;font-weight:800}
+.top .sub{opacity:.88;margin-top:6px;font-size:14px}
+.hero-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.hk{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:10px 12px;min-width:0}
+.hk b{display:block;font-family:var(--f-display);font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.hk span{font-size:12px;opacity:.9}
+main{padding-block:16px 110px;display:flex;flex-direction:column;gap:14px}
+.card{background:linear-gradient(165deg,#1B1665,#110E42);border:1px solid var(--line);border-radius:26px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:17px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.card h2 small{font:500 12px var(--f-body);color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface2);border-radius:14px;padding:10px 12px;min-width:0}
+.stat b{display:block;font-family:var(--f-display);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.btn{appearance:none;border:0;background:var(--grad);color:#fff;font:600 15px var(--f-body);padding:12px 16px;border-radius:14px;cursor:pointer;min-height:46px;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:var(--surface2);color:var(--fg)}
+.btn.sm{min-height:38px;padding:8px 12px;font-size:13px;border-radius:12px}
+.btn.full{width:100%}
+.btn.danger{background:var(--bad);color:#fff}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible,.run:focus-visible,.chip:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.seg{display:flex;background:var(--surface2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;appearance:none;border:0;background:transparent;color:var(--muted);font:600 13px var(--f-body);padding:9px 4px;border-radius:11px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--grad);color:#fff}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);font-weight:500;min-width:0}
+input,select,textarea{font:16px var(--f-body);color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+input[type=range]{padding:0;accent-color:var(--violet);background:transparent;border:0}
+input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--violet)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--fg);font:500 13px var(--f-body);padding:8px 12px;border-radius:99px;cursor:pointer;min-height:38px}
+.pill{display:inline-block;font:600 11px var(--f-body);letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--surface2);color:var(--muted)}
+.pill.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.pill.blue{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
+.bar{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--grad)}
+.bar.ok i{background:linear-gradient(90deg,var(--good),var(--cyan))}
+.chal{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.chal:first-of-type{border-top:0;padding-top:0}
+.chal .l{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}
+.chal .l span:last-child{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:500}
+.reps{display:flex;gap:8px;align-items:flex-end;height:130px;margin-top:6px}
+.rep{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.rep i{width:100%;border-radius:10px 10px 4px 4px;background:var(--grad);min-height:10px}
+.rep.best i{background:linear-gradient(180deg,var(--cyan),var(--blue))}
+.rep.slow i{background:linear-gradient(180deg,var(--hot),var(--violet))}
+.rep b{font:700 12px var(--f-display);font-variant-numeric:tabular-nums}
+.rep span{font-size:11px;color:var(--muted)}
+.ins{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.ins div{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.ins div::before{content:"";flex:none;width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--muted)}
+.ins .good::before{background:var(--good)} .ins .warn::before{background:var(--warn)} .ins .bad::before{background:var(--bad)}
+.say{margin-top:12px;background:var(--surface2);border-radius:14px;padding:12px 14px;white-space:pre-wrap;font-size:14px;border-left:4px solid var(--violet)}
+.run{display:flex;width:100%;text-align:left;gap:12px;align-items:center;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;font:inherit;min-height:60px}
+.run[aria-current="true"]{border-color:var(--violet);box-shadow:0 0 0 2px color-mix(in srgb,var(--violet) 35%,transparent)}
+.run .d{flex:none;width:46px;text-align:center;font-family:var(--f-display);font-weight:700;line-height:1.1}
+.run .d small{display:block;font:500 11px var(--f-body);color:var(--muted);text-transform:uppercase}
+.run .m{flex:1;min-width:0}
+.run .m b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run .m span{font-size:12px;color:var(--muted)}
+.run .t{font:700 15px var(--f-display);font-variant-numeric:tabular-nums;flex:none}
+.list{display:flex;flex-direction:column;gap:8px}
+.plan{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.plan:first-of-type{border-top:0;padding-top:0}
+.plan .dd{flex:none;width:44px;font-family:var(--f-display);font-weight:700;text-align:center}
+.plan .dd small{display:block;font:500 11px var(--f-body);color:var(--muted);text-transform:uppercase}
+.plan p{margin:0;font-size:14px;min-width:0}
+.plan.done{opacity:.6}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font:10px var(--f-body)}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .band{fill:var(--good);opacity:.18}
+.chart .fan{opacity:.16}
+.chart .pt{fill:var(--surface);stroke:var(--blue);stroke-width:2.5}
+.chart .pt.last{fill:var(--violet);stroke:var(--surface);stroke-width:2}
+.chart .ln{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.chart .dash{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
+.chart .lb{fill:var(--fg);font:600 10px var(--f-display)}
+.big{font-family:var(--f-display);font-weight:800;font-size:38px;line-height:1;font-variant-numeric:tabular-nums;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pred{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pred .stat{padding:12px}
+.pred .big{font-size:29px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.bub{padding:10px 12px;border-radius:16px;font-size:14px;white-space:pre-wrap;max-width:92%}
+.bub.u{align-self:flex-end;background:var(--grad);color:#fff;border-bottom-right-radius:4px}
+.bub.a{align-self:flex-start;background:var(--surface2);border-bottom-left-radius:4px}
+.chat{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.meal{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.meal:first-of-type{border-top:0}
+.meal .n{flex:1;min-width:0}
+.meal .n b{display:block;font-weight:600}
+.meal .n span{font-size:12px;color:var(--muted)}
+.x{appearance:none;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;min-width:40px;min-height:40px;border-radius:10px}
+.supp{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-weight:500}
+.supp:first-of-type{border-top:0}
+.supp span{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(8,6,36,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));display:flex;gap:2px}
+.tab{flex:1;appearance:none;border:0;background:transparent;color:var(--muted);font:600 10.5px var(--f-body);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;cursor:pointer;min-height:48px}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-selected="true"]{color:var(--violet)}
+.tab[aria-selected="true"] svg{stroke:url(#gradStroke)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:13px;font-weight:600;z-index:30;max-width:88vw}
+.empty{text-align:center;padding:18px 8px;color:var(--muted)}
+.empty b{display:block;color:var(--fg);font-family:var(--f-display);margin-bottom:4px}
+ol.steps{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+@media (max-width:360px){.grid3{grid-template-columns:1fr 1fr}.big{font-size:32px}}
+@media (prefers-reduced-motion:no-preference){.card{animation:up .35s ease both}@keyframes up{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+details.acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}details.acc>summary::-webkit-details-marker{display:none}details.acc>summary b{font:inherit;font-size:17px;font-weight:700;display:flex;flex-direction:column;gap:2px}details.acc>summary::after{content:'+';font-size:22px;color:var(--violet);flex:none}details.acc[open]>summary::after{content:'−'}details.acc .accb{margin-top:12px}
+.grp{font:700 12px var(--f-display);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:20px 4px 8px}.grp:first-child{margin-top:4px}
+.sstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}.sstrip .t{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 6px 12px;text-align:center;min-width:0}.sstrip .t b{display:block;font:800 24px var(--f-display);font-variant-numeric:tabular-nums;line-height:1.1}.sstrip .t span{display:block;font-size:11px;color:var(--muted);margin-top:5px;line-height:1.25}.sstrip .t.hi{background:linear-gradient(160deg,color-mix(in srgb,var(--blue) 28%,var(--surface)),color-mix(in srgb,var(--violet) 32%,var(--surface)));border-color:color-mix(in srgb,var(--violet) 55%,transparent)}.sstrip .t.good b{color:var(--good)}.sstrip .t.warn b{color:var(--warn)}.sstrip .t.bad b{color:var(--bad)}
+details.acc>summary{gap:12px}details.acc>summary .ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 38%,transparent),color-mix(in srgb,var(--violet) 45%,transparent))}details.acc>summary .ic svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}details.acc>summary b{flex:1;min-width:0}details.acc>summary b small{display:block;font-weight:500;font-size:13px;color:var(--muted);margin-top:2px}details.acc[open]{border-color:color-mix(in srgb,var(--violet) 55%,transparent)}details.acc .accb{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gradStroke" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#C4A1FF"/></linearGradient></defs></svg>
+
+<div id="app">
+  <header class="top"><div class="in" id="topin"></div></header>
+  <main class="in" id="view"></main>
+</div>
+<nav id="nav" class="in" role="tablist" aria-label="Sections"></nav>
+<div id="toast" class="toast" hidden></div>
+<div id="gate" hidden style="position:fixed;inset:0;z-index:9999;background:#05051B;color:#F3F1FF;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+<div style="width:100%;max-width:360px"><div style="font-size:30px;font-weight:800;margin-bottom:4px">Bitum Leader</div><p style="color:#A29DD6;margin:0 0 20px">Connecte-toi pour retrouver tes séances partout.</p>
+<input id="g-mail" type="email" autocomplete="username" placeholder="Identifiant (e-mail)" style="width:100%;margin-bottom:10px;padding:13px;border-radius:12px;border:1px solid #2B2672;background:#0D0B34;color:#F3F1FF;font-size:16px">
+<input id="g-pw" type="password" autocomplete="current-password" placeholder="Mot de passe" style="width:100%;margin-bottom:12px;padding:13px;border-radius:12px;border:1px solid #2B2672;background:#0D0B34;color:#F3F1FF;font-size:16px">
+<label style="display:flex;align-items:center;gap:8px;margin:0 0 14px;color:#C9C5F0;font-size:14px"><input id="g-keep" type="checkbox" checked style="width:18px;height:18px"> Rester connecté 30 jours</label>
+<button id="g-in" style="width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#6A45FF,#A163F7);color:#fff;font-size:16px;font-weight:700">Se connecter</button>
+<button id="g-up" style="width:100%;margin-top:10px;padding:13px;border-radius:12px;border:1px solid #2B2672;background:transparent;color:#F3F1FF;font-size:15px">Créer un compte</button>
+<button id="g-guest" style="width:100%;margin-top:10px;padding:10px;border:0;background:transparent;color:#A29DD6;font-size:14px">Continuer sans compte</button>
+<p id="g-msg" style="color:#FBBF24;min-height:1.2em;margin:12px 0 0;font-size:14px"></p></div></div>
+<script>
+(function(){
+  var A=window.BLAUTH;if(!A||!A.configured||A.user())return;
+  try{if(localStorage.getItem('bl.guest'))return}catch(e){}
+  var g=document.getElementById('gate');g.hidden=false;g.style.display='flex';
+  var $=function(i){return document.getElementById(i)},say=function(t){$('g-msg').textContent=t};
+  function creds(){var m=$('g-mail').value.trim(),p=$('g-pw').value;if(!m||!p){say('Saisis ton identifiant et ton mot de passe.');return null}return [m,p]}
+  $('g-in').onclick=function(){var c=creds();if(!c)return;say('Connexion…');A.signIn(c[0],c[1],$('g-keep').checked).then(function(){location.reload()},function(e){say(/invalid/i.test(e.message)?'Identifiant ou mot de passe incorrect.':(e.message||'Connexion impossible'))})};
+  $('g-up').onclick=function(){var c=creds();if(!c)return;if(c[1].length<8){say('Mot de passe : 8 caractères au minimum.');return}say('Création du compte…');A.signUp(c[0],c[1],$('g-keep').checked).then(function(r){if(r.ok)location.reload();else say('Compte créé. Ouvre l’e-mail de confirmation, puis connecte-toi.')},function(e){say(e.message||'Création impossible')})};
+  $('g-guest').onclick=function(){try{localStorage.setItem('bl.guest','1')}catch(e){}g.hidden=true;g.style.display='none'};
+})();
+</script>
+
+<div id="lock" hidden style="position:fixed;inset:0;z-index:10000;background:#05051B;color:#F3F1FF;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+<div style="width:100%;max-width:320px"><div style="font-size:30px;font-weight:800;margin-bottom:6px">Bitum Leader</div><p style="color:#A29DD6;margin:0 0 22px">L’application est verrouillée.</p>
+<button id="l-go" style="width:100%;padding:15px;border:0;border-radius:14px;background:linear-gradient(135deg,#6A45FF,#A163F7);color:#fff;font-size:17px;font-weight:700">Déverrouiller avec Face ID</button>
+<button id="l-out" style="width:100%;margin-top:12px;padding:10px;border:0;background:transparent;color:#A29DD6;font-size:14px">Se déconnecter</button>
+<p id="l-msg" style="color:#FBBF24;min-height:1.2em;margin:12px 0 0;font-size:14px"></p></div></div>
+<script>
+(function(){
+  var L=window.BLLOCK,A=window.BLAUTH;if(!L||!L.enabled())return;
+  var el=document.getElementById('lock'),msg=document.getElementById('l-msg'),busy=false,hiddenAt=0;
+  function show(){el.hidden=false;el.style.display='flex';msg.textContent=''}
+  function hide(){el.hidden=true;el.style.display='none'}
+  function go(){if(busy)return;busy=true;msg.textContent='';L.unlock().then(function(){hide()},function(){msg.textContent='Non reconnu. Réessaie.'}).then(function(){busy=false})}
+  document.getElementById('l-go').onclick=go;
+  document.getElementById('l-out').onclick=function(){try{if(A)A.signOut();localStorage.removeItem('bl.guest');localStorage.removeItem('bl.lock')}catch(e){}location.reload()};
+  show();setTimeout(go,300);
+  document.addEventListener('visibilitychange',function(){if(document.hidden){hiddenAt=Date.now()}else if(hiddenAt&&Date.now()-hiddenAt>300000){show();setTimeout(go,300)}});
+})();
+</script>
+
+
+<script>
+(function(){try{var h=document.head,l=document.createElement('link');l.rel='apple-touch-icon';l.href='data:image/png;base64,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';h.appendChild(l);var m=document.createElement('meta');m.name='apple-mobile-web-app-title';m.content='Bitum Leader';h.appendChild(m)}catch(e){}})();
+
+/* ---------- utilitaires ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+function fmtT(sec){sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?h+':'+pad(m)+':'+pad(s):m+':'+pad(s)}
+function parseT(str){if(str==null)return NaN;const p=String(str).trim().replace(',','.').split(':').map(Number);if(!p.length||p.some(isNaN))return NaN;return p.reduce((a,x)=>a*60+x,0)}
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dt=s=>new Date(s+'T12:00:00');
+const todayISO=()=>iso(new Date());
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const DOW=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const MON=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const dlabel=s=>{const d=dt(s);return d.getDate()+' '+MON[d.getMonth()]};
+const dlong=s=>{const d=dt(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]};
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+
+/* ---------- modèle de performance (Daniels / VDOT, Riegel) ---------- */
+const vo2=v=>-4.60+0.182258*v+0.000104*v*v;
+const pctMax=t=>0.8+0.1894393*Math.exp(-0.012778*t)+0.2989558*Math.exp(-0.1932605*t);
+function vdotFrom(distM,sec){const t=sec/60;return vo2(distM/t)/pctMax(t)}
+function timeFor(vdot,distM){let lo=distM/600,hi=distM/60;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(vdotFrom(distM,m*60)>vdot)lo=m;else hi=m}return(lo+hi)/2*60}
+const riegel=(t1,d1,d2)=>t1*Math.pow(d2/d1,1.06);
+function runVdot(r){
+  if(!r)return null;
+  if((r.type==='race'||r.type==='chrono')&&r.distKm>=3&&r.durSec>0)return vdotFrom(r.distKm*1000,r.durSec);
+  const reps=r.reps||[];
+  if(reps.length>=3){const d=reps.reduce((a,x)=>a+x.distM,0),t=reps.reduce((a,x)=>a+x.sec,0);return vo2(d/(t/60))}
+  return null;
+}
+const SCN={safe:{n:'Prudent',g:.07},real:{n:'Réaliste',g:.14},bold:{n:'Ambitieux',g:.20},now:{n:'Aujourd’hui',g:0}};
+const COURSE={fast:{n:'Plat et frais (8 à 12 °C)',m:-.005},flat:{n:'Plat, conditions normales',m:0},wind:{n:'Venteux',m:.01},hills:{n:'Vallonné',m:.015},hot:{n:'Chaud (plus de 20 °C)',m:.025}};
+const SPW={3:.8,4:1,5:1.15};
+const project=(base,k,weeks,spw)=>base+Math.min(3.5,SCN[k].g*weeks*SPW[spw]);
+const predTime=(v,dist,course)=>timeFor(v,dist)*(1+COURSE[course].m);
+const SUPPS=[{id:'collagene',n:'Collagène hydrolysé'},{id:'creatine',n:'Créatine'},{id:'enjoy',n:'Enjoy Hydration Remedy'}];
+
+/* ---------- état ---------- */
+const DEF={kcal:2500,prot:105,weeklyKm:35,hrMax:202,raceDate:'',raceName:'',raceCourse:'',coachPlan:'',planAt:'',prepStart:'',goalLow:2250,goalHigh:2280,notes:'',planDone:{}};
+const S={tab:'coach',runs:[],days:{},profile:{...DEF},loaded:{runs:false,days:false,profile:false},err:null,slow:false,
+  pred:{scn:'real',ref:'mix',weeks:18,course:'flat',spw:4,touched:false},
+  sel:null,date:todayISO(),form:{},out:{},busy:{},chat:[],imp:{files:[],urls:[],draft:null,status:''},confirmDel:null};
+let DB=null,SAMPLE=null,IMG=null,WEB=false,DICT=null,DL=null;
+
+const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
+function currentVdot(){
+  const rs=S.runs.filter(r=>runVdot(r)!=null);
+  const race=[...rs].reverse().find(r=>r.type==='race'||r.type==='chrono');
+  const ses=[...rs].reverse().find(r=>!(r.type==='race'||r.type==='chrono'));
+  if(race&&ses)return .6*runVdot(race)+.4*runVdot(ses);
+  if(race)return runVdot(race);
+  if(ses)return runVdot(ses);
+  return null;
+}
+function baseVdot(){
+  if(S.pred.ref==='mix')return currentVdot();
+  const r=S.runs.find(x=>x.id===S.pred.ref);
+  return r?runVdot(r):currentVdot();
+}
+function weeksToRace(){
+  const d=S.profile.raceDate;if(!d)return null;
+  const w=Math.ceil((dt(d)-new Date())/6048e5);return w>0?w:null;
+}
+function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
+
+/* ---------- plan de référence (8 semaines), fêtes ---------- */
+const PLAN_START='2026-11-23';
+const PLAN=[
+['8 × 200 m à 3:40 au km, récup 1:30','35 min facile','3 × 6 min à 4:10 au km, récup 2 min'],
+['10 × 300 m à 3:38 au km','40 min facile','3 × 8 min à 4:05 au km'],
+['6 × 500 m à 3:35 au km','45 min facile + 4 lignes droites','3 × 2 km à 4:00 au km'],
+['8 × 400 m à 3:32 au km','40 min facile','2 × 3 km à 3:58 au km'],
+['5 × 800 m à 3:40 au km, récup 2 min','45 min facile','4 × 2 km à 3:52 au km'],
+['12 × 400 m à 3:30 au km','45 min facile + 5 lignes droites','3 × 3 km à 3:48 au km'],
+['6 × 1000 m à 3:45 au km, récup 2 min','40 min facile','2 × 4 km à 3:48 au km, récup 3 min'],
+['5 × 1000 m à 3:48 au km, récup 1:30','30 min facile + 4 lignes droites','20 min très souple + 3 accélérations']];
+const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+function slots(){const o=[];PLAN.forEach((w,i)=>{[[1,0,'Fractionné court'],[3,1,'Footing facile'],[5,2,'Fractionné long']].forEach(([off,k,n])=>o.push({w:i,key:'S'+(i+1)+'-'+k,date:addD(PLAN_START,i*7+off),name:n,txt:w[k]}))});return o}
+const slotDone=x=>!!((S.profile.planDone||{})[x.key]||S.runs.some(r=>r.date===x.date&&r.distKm>0));
+const weekIdx=()=>Math.max(0,Math.min(7,Math.floor((dt(todayISO())-dt(PLAN_START))/6048e5)));
+/* fêtes : de 0 à 1, monte du 20 au 24 déc., plein jusqu’au 2 janv., redescend jusqu’au 10 janv. */
+function fetes(s){const t=(dt(s)-dt('2026-12-20'))/864e5;if(t<0||t>=21)return 0;if(t<4)return t/4;if(t<=13)return 1;return (21-t)/8}
+const FETES_PEN=.012;
+const GYM={1:'Salle, bas du corps.',3:'Salle, haut du corps.',5:'Salle, préventif léger.',0:'Repos complet.'};
+function dayTxt(s,m){const x=slots().find(k=>k.date===s);if(x)return x.name+' : '+adaptInfo(x,offNow()).txt+'.';const d=dt(s).getDay();if(s>=PLAN_START&&s<=S.profile.raceDate&&GYM[d])return GYM[d];return m?m[d]:''}
+/* ---------- données ---------- */
+const dirty={},timers={},chain={};
+function getDay(d){return S.days[d]||(S.days[d]={date:d,meals:[],supp:{},water:0,weight:null,recovery:null,sleepH:null})}
+function saveDay(d){
+  if(!DB){toast('Stockage indisponible');return}
+  dirty[d]=true;clearTimeout(timers[d]);
+  timers[d]=setTimeout(()=>{chain[d]=(chain[d]||Promise.resolve()).then(()=>DB.doc('days/'+d).set(S.days[d])).then(()=>{delete dirty[d]}).catch(()=>{delete dirty[d];toast('Enregistrement impossible')})},350);
+}
+async function saveRun(r){if(!DB){toast('Stockage indisponible');return false}try{await DB.doc('runs/'+r.id).set(r);return true}catch(e){toast('Enregistrement impossible');return false}}
+async function saveProfile(){if(!DB)return;try{await DB.doc('profile/main').set(S.profile)}catch(e){toast('Enregistrement impossible')}}
+
+/* ---------- analyse locale d'une séance ---------- */
+const pace=sec=>fmtT(sec);
+function repPaces(r){return(r.reps||[]).map(x=>x.sec/(x.distM/1000))}
+function insights(r){
+  const o=[],p=repPaces(r);
+  if(p.length>=3){
+    const best=Math.min(...p),worst=Math.max(...p),bi=p.indexOf(best),avg=mean(p),last=p[p.length-1],spread=worst-best;
+    o.push({t:'good',x:'Allure moyenne des répétitions '+pace(avg)+' /km, meilleure à '+pace(best)+' (rép. '+(bi+1)+').'});
+    o.push(spread<=6?{t:'good',x:'Régularité solide : '+Math.round(spread)+' s/km entre ta plus rapide et ta plus lente.'}:{t:'warn',x:Math.round(spread)+' s/km d’écart entre ta meilleure et ta plus lente répétition. Vise 6 s/km maximum.'});
+    if(bi>0&&bi<p.length-1&&last-best>8)o.push({t:'warn',x:'Profil pic puis chute : tu sors la rép. '+(bi+1)+' trop vite ('+pace(best)+') et tu paies ensuite ('+pace(last)+'). Cale-toi sur '+pace(avg-2)+' dès la première.'});
+    else if(last-best>8)o.push({t:'warn',x:'Tu lâches '+Math.round(last-best)+' s/km sur la dernière répétition : fatigue de fin de série.'});
+    else o.push({t:'good',x:'Fin de série tenue : tu termines à '+pace(last)+', dans ta marge.'});
+  }
+  if(r.maxHr&&S.profile.hrMax){const pc=Math.round(r.maxHr/S.profile.hrMax*100);o.push({t:pc>=97?'warn':'good',x:'FC max '+r.maxHr+' bpm, soit '+pc+' % de ta FC max ('+S.profile.hrMax+').'})}
+  if(r.te&&r.te.aer){o.push({t:r.te.aer>=4?'good':'blue',x:'Effet d’entraînement aérobie '+r.te.aer+(r.te.ana?' et anaérobie '+r.te.ana:'')+(r.te.aer>=4?' : stimulation forte, prévois une journée facile derrière.':' : stimulation modérée.')})}
+  return o;
+}
+function repBars(r){
+  const p=repPaces(r);if(p.length<2)return '';
+  const best=Math.min(...p),worst=Math.max(...p),range=Math.max(worst-best,6);
+  return '<div class="reps" role="img" aria-label="Allure par répétition">'+p.map((v,i)=>{
+    const h=30+(worst-v)/range*70;
+    const cls=v===best?'best':(v>=worst&&worst-best>6?'slow':'');
+    return '<div class="rep '+cls+'"><b>'+pace(v)+'</b><i style="height:'+h.toFixed(0)+'%"></i><span>rép. '+(i+1)+'</span></div>';
+  }).join('')+'</div><p class="muted" style="margin:6px 0 0">Plus la barre est haute, plus l’allure est rapide.</p>';
+}
+
+/* ---------- appels Claude ---------- */
+const ERR={no_key:'Ajoute ta clé IA dans Réglages pour utiliser le coach.',bad_key:'Clé IA refusée : vérifie-la dans Réglages.',not_granted:'Ajoute ta clé IA dans Réglages pour utiliser le coach.',rate_limited:'Trop de demandes. Réessaie dans quelques minutes.',session_expired:'Reconnecte-toi pour continuer.',image_rejected:'Une image est refusée. Choisis des captures PNG ou JPEG plus légères.',invalid_json:'Lecture impossible. Réessaie avec des captures plus nettes.',refused:'Claude ne peut pas traiter cette demande.',upstream_error:'Connexion interrompue. Réessaie.',cancelled:''};
+const errMsg=e=>ERR[e&&e.code]??((e&&e.code==='upstream_error'&&e.message&&e.message!=='upstream_error')?e.message:'Le coach n’a pas pu répondre.');
+function ctx(){
+  const runs=S.runs.slice(-10).map(r=>({date:r.date,titre:r.title,type:r.type,km:r.distKm,duree:r.durSec?fmtT(r.durSec):null,fcMoy:r.avgHr,fcMax:r.maxHr,effetEntrainement:r.te,repetitions:(r.reps||[]).map(x=>x.distM+' m en '+fmtT(x.sec))}));
+  const d=S.days[todayISO()];
+  const v=currentVdot();
+  return JSON.stringify({athlete:{prenom:'Charles',profil:S.profile.notes,fcMaxObservee:S.profile.hrMax,objectif10km:fmtT(S.profile.goalLow)+' à '+fmtT(S.profile.goalHigh),dateCourse:S.profile.raceDate||'printemps 2027',courseCible:S.profile.raceName||null,analyseParcours:S.profile.raceCourse?S.profile.raceCourse.slice(0,1800):null,cibles:{kcal:S.profile.kcal,proteinesG:S.profile.prot}},
+    formeActuelle:v?{vdot:+v.toFixed(1),equivalent10km:fmtT(timeFor(v,10000)),equivalent20km:fmtT(timeFor(v,20000))}:null,seances:runs,aujourdhui:d||null,dateDuJour:todayISO()});
+}
+const COACH='Tu es le coach running de Charles : direct, exigeant, motivant, jamais condescendant. Parle très simplement : jamais de VDOT ni de jargon, les allures toujours en minutes par kilomètre (ex. 3:48 au km). Réponds en français, en texte brut sans markdown, avec des chiffres précis tirés des données. Tu n’es pas médecin : pour une douleur, renvoie vers un professionnel. Quand Charles annonce une course, recherche son parcours réel (distance, dénivelé, profil kilomètre par kilomètre, revêtement, virages, exposition au vent, météo habituelle à cette date) et coache-le selon ses performances, sa forme actuelle et ce parcours. Cite le parcours trouvé, et dis clairement quand une information n’a pas été trouvée.';
+function paintOut(key,text){document.querySelectorAll('[data-out="'+key+'"]').forEach(e=>{e.textContent=text;e.hidden=!text})}
+async function runAI(key,prompt,opts){
+  if(!SAMPLE){toast('Coach indisponible ici');return}
+  S.busy[key]=true;S.out[key]='';paintOut(key,'Le coach réfléchit…');setBusy(key,true);
+  try{
+    const r=await SAMPLE(prompt,{...(opts||{}),onText:({text})=>{S.out[key]=text;paintOut(key,text)}});
+    let txt=r.text;
+    if(r.sources&&r.sources.length)txt+='\n\nSources :\n'+r.sources.slice(0,5).map(s=>'• '+(s.title||s.url)+' ('+s.url+')').join('\n');
+    S.out[key]=txt;paintOut(key,txt);return txt;
+  }catch(e){S.out[key]=e&&e.text?e.text:'';paintOut(key,S.out[key]||errMsg(e));if(e&&e.code!=='cancelled')toast(errMsg(e)||'Annulé');}
+  finally{S.busy[key]=false;setBusy(key,false)}
+}
+function setBusy(key,b){document.querySelectorAll('[data-busy="'+key+'"]').forEach(e=>e.disabled=b)}
+
+/* ---------- rendu ---------- */
+const ICON={
+  coach:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  seances:'<path d="M3 17l5-6 4 4 5-8 4 5"/><path d="M3 21h18"/>',
+  objectif:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  nutrition:'<path d="M7 3v8a3 3 0 0 0 3 3v7"/><path d="M4 3v6"/><path d="M10 3v6"/><path d="M17 21V3c-2 1-3.500 4-3.500 8H17"/>',
+  plus:'<circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/>'
+};
+const TABS=[['coach','Coach'],['seances','Séances'],['objectif','Objectif'],['nutrition','Nutrition'],['plus','Réglages']];
+const LOGO='<svg aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="lbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B1665"/><stop offset="1" stop-color="#05051B"/></linearGradient><linearGradient id="lfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AA9FF"/><stop offset="1" stop-color="#B07CFF"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lbg)"/><circle cx="32" cy="37" r="18" fill="none" stroke="url(#lfg)" stroke-width="4"/><rect x="27" y="8" width="10" height="6" rx="2" fill="url(#lfg)"/><rect x="30" y="13" width="4" height="5" fill="url(#lfg)"/><path d="M24 29l9 8-9 8M33 29l9 8-9 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function renderNav(){
+  $('#nav').innerHTML=TABS.map(([k,n])=>'<button class="tab" role="tab" data-act="tab" data-k="'+k+'" aria-selected="'+(S.tab===k)+'"><svg viewBox="0 0 24 24">'+ICON[k==='plus'?'plus':k]+'</svg>'+n+'</button>').join('');
+}
+function cdParts(){const rd=S.profile.raceDate;if(!rd)return['–','–','–','–'];let ms=Math.max(0,new Date(rd+'T10:00:00')-new Date());const d=Math.floor(ms/864e5);ms-=d*864e5;const h=Math.floor(ms/36e5);ms-=h*36e5;const m=Math.floor(ms/6e4);ms-=m*6e4;return[d,h,m,Math.floor(ms/1e3)]}
+setInterval(()=>{const e=$('#cd-d');if(!e)return;const c=cdParts();['d','h','m','s'].forEach((k,i)=>{const x=$('#cd-'+k);if(x)x.textContent=c[i]})},1000);
+const DICTONS=['La douleur passe, le chrono reste.','Rien ne sert de courir, il faut partir à point.','Un kilomètre à la fois, un record à la fin.','Quand ça brûle, c’est que ça construit.','Le plus dur, c’est la porte. Tu l’as déjà passée.','Chaque kilomètre est une promesse tenue.','Petit à petit, la foulée fait le record.','Les jambes font mal, la fierté reste.','Ce qui ne te ralentit pas te rend plus rapide.','Aujourd’hui tu cours pour le Charles de janvier.'];
+function topHTML(){
+  const v=currentVdot();
+  const base='<div class="brand">'+LOGO+'<span>BITUM LEADER</span><span class="sp"></span></div>';
+  if(S.tab!=='coach'){
+    const t={seances:['Tes séances','Importe, analyse, compare.'],objectif:['Ton objectif','Prévision et progression.'],nutrition:['Nutrition','Repas, compléments, récupération.'],plus:['Réglages','Profil et synchro.']}[S.tab];
+    return base+'<h1>'+t[0]+'</h1><div class="sub">'+t[1]+'</div>';
+  }
+  const rd=S.profile.raceDate;
+  const eb=((S.profile.raceName||'Ta course')+(rd?' · '+dlabel(rd):'')).toUpperCase();
+  const c=cdParts();
+  return '<div style="display:flex;align-items:center;gap:14px;margin:4px 0 14px"><span style="display:block;width:68px;height:68px;flex:none">'+LOGO+'</span><div class="ttl" style="margin:0;font-size:36px;line-height:1.05">Bitum Leader</div></div><div class="eyebrow">'+esc(eb)+'</div><div class="cd">'+[['d','jours'],['h','heures'],['m','min'],['s','sec']].map(([k,n],x)=>'<div><b id="cd-'+k+'">'+c[x]+'</b><span>'+n+'</span></div>').join('')+'</div>';
+}
+
+function weekRange(){const n=new Date();const day=(n.getDay()+6)%7;const a=new Date(n.getFullYear(),n.getMonth(),n.getDate()-day);const days=[];for(let i=0;i<7;i++)days.push(iso(new Date(a.getFullYear(),a.getMonth(),a.getDate()+i)));return days}
+function challenges(){
+  const wk=weekRange(),today=todayISO(),elapsed=wk.filter(d=>d<=today).length;
+  const runs=S.runs.filter(r=>wk.includes(r.date)&&r.distKm>0);
+  const km=runs.reduce((a,r)=>a+r.distKm,0);
+  let suppDays=0,protDays=0;
+  wk.forEach(d=>{const x=S.days[d];if(!x)return;if(x.supp&&x.supp.collagene&&x.supp.creatine)suppDays++;const p=(x.meals||[]).reduce((a,m)=>a+(+m.p||0),0);if(p>=S.profile.prot)protDays++});
+  const list=[
+    {n:'Séances de course',v:runs.length,m:3,u:''},
+    {n:'Kilomètres',v:Math.round(km*10)/10,m:S.profile.weeklyKm,u:' km'},
+    {n:'Compléments complets',v:suppDays,m:elapsed,u:' j'},
+    {n:'Protéines atteintes',v:protDays,m:Math.min(5,elapsed),u:' j'}
+  ];
+  const xp=runs.length*100+Math.round(km)*4+suppDays*20+protDays*20;
+  return{list,xp};
+}
+function nextPlan(){
+  const out=[],now=new Date();
+  const lastInt=[...S.runs].reverse().find(r=>(r.reps||[]).length>=3);
+  let q='Séance de qualité : fractionné court ou seuil.';
+  if(lastInt){const p=repPaces(lastInt);const tgt=mean(p)-2;q='Qualité : '+(lastInt.reps.length+1)+' × '+lastInt.reps[0].distM+' m à '+pace(tgt)+' /km, récup 2 min. Un cran de plus que ta séance du '+dlabel(lastInt.date)+'.'}
+  const T={
+    0:'Sortie longue 12 à 16 km à 5:30–5:50 /km, FC sous 155. Termine les 2 derniers km à 5:00.',
+    1:'Salle. Footing 30 min très facile en option.',
+    2:q,
+    3:'Salle puis 20 min de footing facile.',
+    4:'Footing 45 à 50 min à 5:30–5:55 /km, FC sous 150, puis 6 lignes droites de 100 m.',
+    5:'Salle. Dors 8 h : demain, tu récupères.',
+    6:'Repos ou 30 min très faciles, mobilité hanches et mollets.'
+  };
+  for(let i=0;i<4;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);const s=iso(d);out.push({s,dow:DOW[d.getDay()],day:d.getDate(),txt:T[d.getDay()],done:S.runs.some(r=>r.date===s&&r.distKm>0)})}
+  return out;
+}
+/* ---------- coach décisionnaire : lit les séances récentes et tranche ---------- */
+function diagnose(){
+  const ses=[...S.runs].reverse().find(r=>(r.reps||[]).length>=3&&(Date.now()-dt(r.date).getTime())<=28*864e5);
+  const base=baseVdot();
+  const d=S.profile.raceDate?Math.ceil((dt(S.profile.raceDate)-new Date())/864e5):null;
+  const weeks=d!=null?Math.max(0,d/7):S.pred.weeks;
+  const rp=base?predTime(project(base,'real',weeks,S.pred.spw),10000,S.pred.course)/10:null;
+  let focus='base',why='Pas de fractionné récent : on repart sur une base régulière à allure course.';
+  if(d!=null&&d<=7&&d>=0){focus='taper';why='Dernière semaine : jambes vives, aucune fatigue ajoutée.'}
+  else if(ses){
+    const p=repPaces(ses),best=Math.min(...p),spread=Math.max(...p)-best,fade=p[p.length-1]-best;
+    if(spread>8){focus='reg';why='Ta dernière série variait de '+Math.round(spread)+' s/km : on travaille l’allure constante.'}
+    else if(fade>8){focus='tenue';why='Tu lâches '+Math.round(fade)+' s/km en fin de série : on allonge à allure course.'}
+    else{focus='vitesse';why='Série régulière : on monte d’un cran en vitesse.'}
+  }
+  return{ses,rp,d,focus,why};
+}
+function dirs(g){
+  const rp=g.rp,f=x=>fmtT(x),L=x=>Math.max(x,222);
+  if(!rp)return{q1:'Long : 3 × 1 km réguliers, récup 1:30.',q2:'Footing facile 40 min.'};
+  const alt='Alterné : 6 × (2 min à '+f(rp-10)+' au km, puis 2 min à '+f(rp+15)+' au km), sans pause.';
+  const M={
+    taper:{q1:'Court : 6 × 400 m à '+f(rp-14)+' au km, récup 1:15. Tu t’arrêtes après la 6e.',q2:'Footing 25 min + 4 lignes droites de 100 m.'},
+    reg:{q1:'Long : 3 × 1 km à '+f(L(rp))+' au km, récup 1:30. Chaque km au même chrono, à 3 s près.',q2:alt},
+    tenue:{q1:'Long : 3 × 2 km à '+f(L(rp+1))+' au km, récup 2 min. Le dernier aussi vite que le premier.',q2:alt},
+    vitesse:{q1:'Court : 10 × 400 m à '+f(rp-18)+' au km, récup 1:15. Même chrono sur les 10.',q2:alt},
+    base:{q1:'Long : 3 × 1 km à '+f(L(rp))+' au km, récup 1:30.',q2:alt}
+  };
+  return M[g.focus]||M.base;
+}
+function weekMap(g){
+  const q=dirs(g),tp=g.focus==='taper';
+  return{
+    0:tp?'Sortie facile 8 km à 5:40.':'Sortie longue 12 à 14 km à 5:30–5:50, facile.',
+    1:'Salle, jambes légères avant le fractionné de demain.',
+    2:q.q1,
+    3:'Salle puis 20 min de footing facile.',
+    4:q.q2,
+    5:'Salle, jambes légères.',
+    6:'Footing 30 min très facile ou repos.'
+  };
+}
+function nextPlan2(){
+  const g=diagnose(),m=weekMap(g),out=[],now=new Date();
+  for(let i=0;i<5;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);const s=iso(d);out.push({s,dow:DOW[d.getDay()],day:d.getDate(),txt:dayTxt(s,m),done:S.runs.some(r=>r.date===s&&r.distKm>0)})}
+  return out;
+}
+function todayCard(g){
+  const m=weekMap(g),now=new Date(),dow=now.getDay(),dq=dirs(g);
+  const doneToday=S.runs.some(r=>r.date===todayISO()&&r.distKm>0);
+  const txt=doneToday?'Fait pour aujourd’hui. Demain : '+dayTxt(addD(todayISO(),1),m):dayTxt(todayISO(),m);
+  const head=g.d!=null&&g.d>=0?'J-'+g.d+' · '+esc(S.profile.raceName||'ta course'):'Consigne du jour';
+  const plan=S.out.plan||S.profile.coachPlan||'';
+  const lastRun=S.runs[S.runs.length-1];
+  const stale=S.profile.coachPlan&&lastRun&&lastRun.id!==S.profile.planRun;
+  return '<section class="card" style="border-color:var(--violet)"><h2>'+head+'<small>'+esc(DOW[dow]+' '+now.getDate())+'</small></h2>'+
+   lastVerdictLine()+'<div style="font:700 20px/1.25 var(--f-display)">'+esc(txt)+'</div>'+
+   '<p class="muted" style="margin:8px 0 0">Ajustement du coach : '+esc(dq.q1)+'</p>'+
+   (stale?'<p style="margin:10px 0 0"><span class="pill warn">Nouvelle séance : réajuste ton plan</span></p>':'')+
+   '<div class="row" style="margin-top:12px"><button class="btn" data-act="plan" data-busy="plan" '+(SAMPLE?'':'disabled')+'>'+(plan?'Réajuster mon plan':'Le coach décide mon plan')+'</button></div>'+
+   '<div class="say" data-out="plan" '+(plan?'':'hidden')+'>'+esc(plan)+'</div></section>';
+}
+/* ---------- VMA, aérobie, cardio : le coach dit si c’était bon ---------- */
+function vmaKmh(V){const a=0.000104,b=0.182258;const v=(-b+Math.sqrt(b*b+4*a*(V+4.6)))/(2*a);return v*60/1000}
+const kmhToPace=k=>3600/k;
+function verdict(r){
+  const hr=S.profile.hrMax||202,L=[];let score=55,kind='';
+  const cur=currentVdot();
+  const reps=r.reps||[];
+  const pct=x=>Math.round(x/hr*100);
+  if(reps.length>=3){
+    kind='rep';
+    const p=repPaces(r),avg=mean(p),best=Math.min(...p),spread=Math.max(...p)-best,fade=p[p.length-1]-best;
+    const vma=vmaKmh(cur||runVdot(r)),spd=3600/avg,pv=Math.round(spd/vma*100);
+    score+=spread<=6?20:spread<=10?8:-4;
+    score+=fade<=5?10:fade>8?-4:0;
+    L.push({k:'Vitesse',t:pv<92?'warn':pv>106?'warn':'good',x:'Tes répétitions tournent à '+fmtT(avg)+' au km. À fond sur 6 minutes, tu tiendrais environ '+fmtT(kmhToPace(vma))+' au km.'+(pv<92?' Trop mou pour progresser : accélère de 3 à 5 s au km.':pv>106?' Trop vite : tu brûles ta réserve, ralentis un peu.':' Bonne zone.')});
+    if(r.maxHr){const m=pct(r.maxHr);score+=m>=95?10:m>=90?4:-5;L.push({k:'Cardio',t:m>=95?'good':m>=90?'blue':'warn',x:'FC max '+r.maxHr+' bpm, '+m+' % de ta FC max.'+(m>=95?' Tu es allé chercher le haut du cardio : le stimulus VO₂max est là.':m>=90?' Proche du haut du cardio, la dernière répétition peut aller plus loin.':' Tu n’as pas poussé jusqu’au bout du cardio.')})}
+    if(r.te&&r.te.aer){score+=r.te.aer>=4?10:r.te.aer>=3?4:-4;L.push({k:'Aérobie',t:r.te.aer>=4?'good':r.te.aer>=3?'blue':'warn',x:'Effet aérobie '+r.te.aer+(r.te.aer>=4?' : séance qui construit ton moteur.':r.te.aer>=3?' : effet correct, pas de quoi te cuire.':' : trop léger pour progresser.')})}
+    L.push({k:'Régularité',t:spread<=6?'good':'warn',x:Math.round(spread)+' s/km d’écart entre ta meilleure et ta plus lente répétition'+(fade>8?', avec un lâcher de '+Math.round(fade)+' s/km en fin de série.':'.')});
+  }else if(r.type==='race'||r.type==='chrono'){
+    kind='race';
+    const v=runVdot(r);
+    if(v&&cur){const d=v-cur;score+=d>=0.3?35:d>=-0.3?20:-5;L.push({k:'Niveau',t:d>=-0.3?'good':'warn',x:'Tu as couru au niveau d’un '+fmtT(timeFor(v,10000))+' sur 10 km ('+fmtT(timeFor(v,10000)/10)+' au km)'+(d>=0.3?' : au-dessus de ta forme actuelle.':d>=-0.3?' : à ton niveau.':' : en dessous de ta forme actuelle.')})}
+    if(r.avgHr){const m=pct(r.avgHr);score+=m>=90&&m<=95?15:m<90?0:5;L.push({k:'Cardio',t:m>=90&&m<=95?'good':'warn',x:'FC moyenne '+r.avgHr+' bpm, '+m+' % de ta FC max. Sur 10 km, la bonne zone est 90 à 95 %.'})}
+    if(r.maxHr){const m=pct(r.maxHr);L.push({k:'Fin de course',t:m>=97?'good':'blue',x:'FC max '+r.maxHr+' bpm ('+m+' %) : '+(m>=97?'tu as tout donné au final.':'il restait du jus pour finir plus fort.')})}
+    score+=15;
+  }else if(r.avgHr){
+    kind='easy';
+    const m=pct(r.avgHr);score+=m<=78?30:m<=84?10:-10;
+    L.push({k:'Aérobie',t:m<=78?'good':'warn',x:'FC moyenne '+r.avgHr+' bpm, '+m+' % de ta FC max.'+(m<=78?' Bien dans la zone aérobie, c’est ce qui construit la base.':' Trop haut pour du facile : ralentis de 15 à 20 s/km, sinon tu t’épuises sans progresser.')});
+    score+=15;
+  }else return null;
+  score=Math.max(0,Math.min(100,score));
+  const label=score>=75?'Bon':score>=55?'Moyen':'Pas bon';
+  return{score,label,cls:score>=75?'good':score>=55?'blue':'bad',L};
+}
+function verdictHTML(r){
+  const v=verdict(r);if(!v)return '';
+  return '<div style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="font:800 24px var(--f-display)">'+v.label+'</span><span class="pill '+v.cls+'">'+v.score+' / 100</span></div><div class="bar" style="margin:8px 0 10px"><i style="width:'+v.score+'%"></i></div><div class="ins" style="margin-top:0">'+v.L.map(l=>'<div class="'+l.t+'"><span><b>'+l.k+'</b> · '+esc(l.x)+'</span></div>').join('')+'</div></div>';
+}
+function lastVerdictLine(){
+  const r=S.runs[S.runs.length-1];const v=r&&verdict(r);if(!v)return '';
+  return '<p style="margin:0 0 10px"><span class="pill '+v.cls+'">Dernière séance : '+v.label+' · '+v.score+'/100</span></p>';
+}
+function progressCard(g){
+  const base=baseVdot();if(!base)return '';
+  const rd=S.profile.raceDate,d=g.d;
+  const start=PLAN_START;
+  const weeks=d!=null?Math.max(0,d/7):S.pred.weeks;
+  const fp=fetes(todayISO())*FETES_PEN,now10=timeFor(base,10000)*(1+fp),pred=predTime(project(base,'real',Math.max(0,weeks-(fp>0?.4:0)),S.pred.spw),10000,S.pred.course),goal=S.profile.goalHigh;
+  const gap=now10-goal,closed=gap>0?Math.max(0,Math.min(100,Math.round((now10-pred)/gap*100))):100;
+  let head='<h2>Où tu en es<small>'+esc(S.profile.raceName||'ta préparation')+'</small></h2>',body='';
+  if(rd&&d!=null&&d>=0){
+    const total=Math.max(1,Math.round((dt(rd)-dt(start))/864e5)),pc=Math.min(100,Math.max(0,Math.round((total-d)/total*100)));
+    body+='<div class="chal" style="padding-top:0;border-top:0"><div class="l"><span>Préparation</span><span>J-'+d+' · '+esc(dlabel(rd))+'</span></div><div class="bar"><i style="width:'+pc+'%"></i></div><span class="muted">'+pc+' % du temps de préparation écoulé, début le '+esc(dlabel(start))+'.</span></div>';
+  }else body+='<p class="muted" style="margin:0 0 10px">Fixe la date de ta course dans Objectif pour voir le compte à rebours.</p>';
+  body+='<div class="grid3"><div class="stat"><b>'+fmtT(now10)+'</b><span>10 km aujourd’hui'+(fp>0?' (fêtes)':'')+'</span></div><div class="stat"><b>'+fmtT(pred)+'</b><span>prévu le jour J</span></div><div class="stat"><b>'+fmtT(goal)+'</b><span>objectif</span></div></div>';
+  body+='<div class="chal"><div class="l"><span>Écart vers l’objectif comblé par la prévision</span><span>'+closed+' %</span></div><div class="bar'+(closed>=100?' ok':'')+'"><i style="width:'+closed+'%"></i></div></div>';
+  const ins=[];
+  if(fp>0)ins.push({t:'warn',x:'Période de Noël : repas, alcool, peu de sommeil. Je te compte '+Math.round(timeFor(base,10000)*fp)+' s de plus sur 10 km aujourd’hui. Ça disparaît d’ici le 10 janvier si tu dors 7 h 30 et limites l’alcool.'});
+  ins.push(pred<=goal?{t:'good',x:'Objectif '+fmtT(goal)+' ('+fmtT(goal/10)+' au km) à ta portée le jour J, avec '+fmtT(goal-pred)+' de marge.'}:{t:'warn',x:'Il manque '+Math.round((pred-goal)/10)+' s au km ('+fmtT(pred-goal)+' au total) pour passer sous '+fmtT(goal)+' le jour J : c’est jouable, chaque séance faite compte.'});
+  body+='<div class="ins">'+ins.map(i=>'<div class="'+i.t+'"><span>'+esc(i.x)+'</span></div>').join('')+'</div>';
+  return '<section class="card">'+head+body+'</section>';
+}
+const pParse=t=>{const m=/à (\d):(\d\d) au km/.exec(t||'');return m?(+m[1])*60+ +m[2]:null};
+function matchMap(){const sl=slots().filter(x=>x.name!=='Footing facile'),res={};
+  S.runs.filter(r=>(r.reps||[]).length>=3&&r.date>=PLAN_START).forEach(r=>{let best=null,bd=9;sl.forEach(x=>{const d=Math.abs((dt(x.date)-dt(r.date))/864e5);if(d<bd){bd=d;best=x}});if(best&&bd<=3)res[best.key]=r});return res}
+function offNow(){const mm=matchMap(),sl=slots(),a=[];sl.forEach(x=>{const r=mm[x.key],p=pParse(x.txt);if(r&&p!=null)a.push({d:r.date,o:p-mean(repPaces(r))})});a.sort((x,y)=>x.d<y.d?-1:1);const l=a.slice(-3);return l.length?mean(l.map(x=>x.o)):null}
+function adaptInfo(x,off){const p=pParse(x.txt);if(p==null||off==null||x.date<todayISO()||slotDone(x))return{txt:x.txt,ch:false};
+  const np=Math.max(x.name==='Fractionné long'?222:200,Math.round(p-Math.max(-8,Math.min(10,off))*.5));if(np===p)return{txt:x.txt,ch:false};
+  return{txt:x.txt.replace(/à \d:\d\d au km/,'à '+fmtT(np)+' au km'),ch:true,from:p,to:np}}
+function programme(g){
+  const sl=slots(),mm=matchMap(),today=todayISO(),off=offNow(),wi=weekIdx(),tips=[];
+  if(off!=null)tips.push(off>=3?'Tu cours '+Math.round(off)+' s au km plus vite que prévu en ce moment : j’accélère de '+Math.round(Math.min(10,off)*.5)+' s les prochaines séances.':off<=-3?'Tu es '+Math.round(-off)+' s au km plus lent que prévu : je ralentis un peu les prochaines pour garder des répétitions régulières.':'Tu tiens les allures prévues : on garde le programme tel quel.');
+  const miss=sl.filter(x=>x.date<today&&!slotDone(x));
+  if(miss.length)tips.push(miss.length+' séance'+(miss.length>1?'s':'')+' non faite'+(miss.length>1?'s':'')+'. Ne double pas les séances : refais seulement la plus récente ('+miss[miss.length-1].name.toLowerCase()+' du '+dlabel(miss[miss.length-1].date)+').');
+  tips.push(g.why);
+  let h='<section class="card"><h2>Mon programme<small>prévu, fait, à faire</small></h2><div class="ins">'+tips.map(t=>'<div class="blue"><span>'+esc(t)+'</span></div>').join('')+'</div>';
+  PLAN.forEach((w,i)=>{
+    const rows=sl.filter(x=>x.w===i).map(x=>{
+      const r=mm[x.key],p=pParse(x.txt),done=slotDone(x),past=x.date<today;let pill,fait='';
+      if(r){const a=mean(repPaces(r)),d=p!=null?Math.round(p-a):null;pill='<span class="pill '+(d==null||d>=-2?'good':'warn')+'">fait</span>';fait='<div>Fait : '+esc(r.title||'')+' à '+fmtT(a)+' au km'+(d==null?'':d>=3?', '+d+' s plus vite que prévu':d<=-3?', '+(-d)+' s plus lent que prévu':', comme prévu')+'</div>'}
+      else if(done){pill='<span class="pill good">fait</span>';const q=S.runs.find(y=>y.date===x.date);fait=q?'<div>Fait : '+(q.distKm||0).toFixed(1).replace('.',',')+' km</div>':''}
+      else if(past){pill='<span class="pill bad">pas fait</span>'}
+      else{const ai=adaptInfo(x,off);pill='<span class="pill '+(ai.ch?'warn':'">à faire').replace(/^(.*)$/,'$1')+(ai.ch?'">adapté':'')+'</span>';fait=ai.ch?'<div><b>Adapté : '+esc(ai.txt)+'</b></div>':''}
+      return '<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><b>'+esc(dlabel(x.date))+'</b> · '+esc(x.name)+'</span>'+pill+'</div><div class="muted">Prévu : '+esc(x.txt)+'</div>'+fait+'</div>'}).join('');
+    h+='<details style="margin-top:10px"'+(i===wi?' open':'')+'><summary style="cursor:pointer;min-height:36px;font:700 15px var(--f-display)">Semaine '+(i+1)+'</summary>'+rows+'</details>'});
+  return h+'</section>'}
+function catchTxt(s,miss){
+  const x=slots().find(k=>k.date===s),d=dt(s).getDay(),done=S.runs.some(r=>r.date===s&&r.distKm>0);
+  if(done)return 'Rien : séance faite.';
+  if(!miss.length)return 'Aucun retard : tiens le programme.';
+  const by=n=>miss.filter(m=>m.name===n);
+  if(x){const t=adaptInfo(x,offNow()).txt;
+    if(x.name==='Footing facile'&&by('Footing facile').length){const m=/(\d+) min/.exec(t);return m?'Fais '+(+m[1]+10)+' min au lieu de '+m[1]+', toujours facile.':'Ajoute 10 min, toujours facile.'}
+    if(x.name==='Fractionné long'&&by('Fractionné long').length){const m=/^(\d+) ×/.exec(t),l=by('Fractionné long').pop();return (m?'Ajoute 1 répétition : '+t.replace(/^\d+/,+m[1]+1):'Ajoute 1 répétition')+'. Rattrape la séance du '+dlabel(l.date)+', sans aller plus vite que l’allure.'}
+    if(x.name==='Fractionné court'&&by('Fractionné court').length){const m=/^(\d+) ×/.exec(t);return m?'Ajoute 2 répétitions : '+t.replace(/^\d+/,+m[1]+2)+'.':'Ajoute 2 répétitions.'}
+    return 'Rien à ajouter : fais le prévu.'}
+  if(d===3)return 'Ajoute 15 min de footing facile après la salle.';
+  if(d===5)return 'Rien : repose-toi avant ta séance de demain.';
+  return 'Rien à ajouter.';
+}
+function bilan(g){
+  const last=S.runs[S.runs.length-1];if(!last)return '';
+  const v=verdict(last),goalP=S.profile.goalHigh/10,L=[];
+  const prep=S.runs.filter(r=>r.date>=PLAN_START),iv=prep.filter(r=>(r.reps||[]).length>=3);
+  const fam=r=>(r.reps[0].distM>=800?'l':'c');
+  const pace=r=>mean(repPaces(r));
+  if((last.reps||[]).length>=3){
+    const f=fam(last),prev=iv.filter(r=>r!==last&&r.date<last.date&&fam(r)===f);
+    const a=pace(last);
+    if(prev.length){const pm=mean(prev.map(pace)),d=Math.round(pm-a);L.push({t:d>=3?'good':d<=-3?'warn':'blue',x:'Par rapport à tes '+prev.length+' autres séances '+(f==='l'?'longues':'courtes')+' ('+fmtT(pm)+' au km en moyenne) : '+(d>=3?d+' s au km plus vite.':d<=-3?(-d)+' s au km plus lent.':'même niveau.')})}
+    const tgt=f==='l'?goalP:goalP-25,ok=f==='l'?a<=goalP:a<=goalP-18;
+    L.push({t:a<=goalP?'good':'warn',x:'Tes répétitions : '+fmtT(a)+' au km, ton objectif de course est '+fmtT(goalP)+' au km. '+(a<=goalP?'Tu es déjà plus vite que l’allure de course.':'Il faut encore '+Math.round(a-goalP)+' s au km.')});
+  }else L.push({t:'blue',x:last.title+' : '+(last.distKm||0).toFixed(1).replace('.',',')+' km à '+fmtT(last.durSec/last.distKm)+' au km.'});
+  const long=iv.filter(r=>fam(r)==='l');
+  if(long.length>1){const a0=pace(long[0]),a1=pace(long[long.length-1]),d=Math.round(a0-a1);L.push({t:d>=3?'good':'blue',x:'Depuis le début de la prépa, tes séances longues passent de '+fmtT(a0)+' à '+fmtT(a1)+' au km ('+(d>=0?d+' s plus vite':(-d)+' s plus lent')+').'})}
+  const all=slots(),due=all.filter(x=>x.date<=todayISO()),dn=due.filter(slotDone).length,km=prep.reduce((s,r)=>s+(r.distKm||0),0);
+  L.push({t:dn/Math.max(1,due.length)>=.8?'good':'warn',x:dn+' séances faites sur '+due.length+' prévues, '+Math.round(km)+' km depuis le 23 novembre.'});
+  const b=baseVdot(),gap=b?Math.round((timeFor(b,10000)-S.profile.goalHigh)/10):null;
+  if(gap!=null)L.push({t:gap<=0?'good':'warn',x:gap<=0?'Ta forme actuelle passe déjà sous '+fmtT(S.profile.goalHigh)+'.':'Ta forme actuelle : il manque '+gap+' s au km pour '+fmtT(S.profile.goalHigh)+'. Ce qui fait la différence : '+(v.score<75?'des répétitions plus régulières et tenir toutes les séances.':'continuer tel quel et ne pas sauter de séance.')});
+  return '<section class="card"><h2>Bilan de ta dernière séance<small>'+esc(last.title||'')+'</small></h2><div class="ins">'+L.map(i=>'<div class="'+i.t+'"><span>'+esc(i.x)+'</span></div>').join('')+'</div></section>';
+}
+function weekChart(){
+  const all=slots(),today=todayISO(),wi=weekIdx();let b='';
+  PLAN.forEach((w,i)=>{const sl=all.filter(x=>x.w===i),n=sl.filter(slotDone).length,pc=Math.round(n/3*100),started=addD(PLAN_START,i*7)<=today;
+    const x=22+i*37,h=pc*.9,y=112-h;
+    b+='<rect x="'+x+'" y="22" width="28" height="90" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>';
+    if(started&&pc>0)b+='<rect x="'+x+'" y="'+y+'" width="28" height="'+h+'" rx="8" fill="url(#wg)"/>';
+    if(i===wi)b+='<rect x="'+(x-3)+'" y="19" width="34" height="96" rx="10" fill="none" stroke="var(--violet)" stroke-width="2"/>';
+    b+='<text x="'+(x+14)+'" y="'+(started?(pc>0?Math.max(14,y-4):108):16)+'" text-anchor="middle" class="lb">'+(started?pc+'%':'')+'</text><text x="'+(x+14)+'" y="130" text-anchor="middle">S'+(i+1)+'</text>';});
+  return '<svg class="chart" viewBox="0 0 320 138" role="img" aria-label="Objectif tenu par semaine"><defs><linearGradient id="wg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0082C3"/><stop offset="1" stop-color="#7B3FF2"/></linearGradient></defs>'+b+'<line class="dash" x1="16" x2="318" y1="22" y2="22"/></svg>';
+}
+function widgets(g){
+  const all=slots(),today=todayISO(),wi=weekIdx(),wk=all.filter(x=>x.w===wi),wd=wk.filter(slotDone).length,wpc=Math.round(wd/3*100);
+  const due=all.filter(x=>x.date<=today),pc=due.length?Math.round(due.filter(slotDone).length/due.length*100):0;
+  const base=baseVdot(),goal=S.profile.goalHigh,fp=fetes(today)*FETES_PEN;
+  const now10=base?timeFor(base,10000)*(1+fp):null,pred=base?predTime(project(base,'real',Math.max(0,(g.d!=null?g.d/7:S.pred.weeks)-(fp>0?.4:0)),S.pred.spw),10000,S.pred.course):null;
+  const last=S.runs[S.runs.length-1],v=last&&verdict(last);
+  const ses=g.ses,sp=ses?(()=>{const p=repPaces(ses);return{avg:mean(p),spread:Math.max(...p)-Math.min(...p)}})():null;
+  const tile=(big,lab,cls)=>'<div class="stat" style="text-align:center"><b style="font-size:26px'+(cls?';color:var(--'+cls+')':'')+'">'+big+'</b><span>'+lab+'</span></div>';
+  const row=(ok,txt,val)=>'<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><span>'+(ok===true?'<span class="pill good">✓</span>':ok===false?'<span class="pill bad">✗</span>':'<span class="pill">…</span>')+' '+esc(txt)+'</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">'+esc(val)+'</b></div>';
+  const C=326.7,off=C*(1-Math.min(100,pc)/100);
+  let h='<div class="grid2"><section class="card cardc"><svg viewBox="0 0 130 130" width="130" height="130" style="max-width:100%"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#C4A1FF"/></linearGradient></defs><circle cx="65" cy="65" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="65" cy="65" r="52" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+off+'" transform="rotate(-90 65 65)"/><text x="65" y="72" text-anchor="middle" style="fill:var(--fg);font:800 34px var(--f-display)">'+pc+'</text><text x="65" y="92" text-anchor="middle" style="fill:var(--muted);font:500 12px var(--f-body)">/ 100</text></svg><div class="lab">Objectif tenu à ce jour</div><div class="muted" style="margin-top:6px">'+due.filter(slotDone).length+' / '+due.length+' courses prévues</div></section>'+
+   '<section class="card cardc" style="display:flex;flex-direction:column;justify-content:center"><div class="big" style="font-size:38px">'+(pred?fmtT(pred):'–')+'</div><div class="lab">Projection 10 km</div><div style="margin-top:8px;font:800 22px var(--f-display)">'+(pred?fmtT(pred/10)+' <span style="font:500 13px var(--f-body);color:var(--muted)">au km</span>':'')+'</div><div class="muted" style="margin-top:4px">'+(pred?'objectif '+fmtT(goal)+' · '+fmtT(goal/10)+' au km':'')+'</div><div style="margin-top:10px"><span class="pill '+(pred&&pred<=goal?'good':'warn')+'">'+(pred&&pred<=goal?'Objectif atteint':'Il manque '+(pred?(s=>(Math.floor(s/60)?Math.floor(s/60)+' min '+pad(s%60)+' s':s+' s'))(Math.round(pred-goal))+' · '+Math.round((pred-goal)/10)+' s au km':'–'))+'</span></div></section></div>';
+  h+='<section class="card"><h2>Mes objectifs<small>atteints ou pas</small></h2>'+
+   row(wd>=3?true:wk.some(x=>x.date<today&&!slotDone(x))?false:null,'Séances de la semaine '+(wi+1),wd+' / 3')+
+   (pred?row(pred<=goal,'Allure de course sous '+fmtT(goal/10)+' au km',fmtT(pred/10)+' au km'):'')+
+   (sp?row(sp.spread<=6,'Allure régulière (écart ≤ 6 s)',Math.round(sp.spread)+' s'):'')+
+   (sp?row(sp.avg<=224,'Fractionné vers '+fmtT(goal/10)+' au km',fmtT(sp.avg)+' au km'):'')+
+   (v?row(v.score>=75?true:v.score>=55?null:false,'Dernière séance : '+v.label,v.score+'/100'):'')+
+   (fp>0?'<p class="muted" style="margin:8px 0 0">Fêtes de Noël : +'+Math.round(timeFor(base,10000)*fp)+' s comptées jusqu’au 10 janvier.</p>':'')+'</section>';
+  return h;
+}
+function prepCard(g){
+  const all=slots(),today=todayISO(),wi=weekIdx();
+  const due=all.filter(x=>x.date<=today),dn=due.filter(slotDone).length,pc=due.length?Math.round(dn/due.length*100):0;
+  const wk=all.filter(x=>x.w===wi),wd=wk.filter(slotDone).length,wpc=Math.round(wd/3*100),wdue=wk.filter(x=>x.date<=today),wdd=wdue.filter(slotDone).length;
+  const dot=x=>'<i style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;background:'+(slotDone(x)?'var(--good)':x.date<=today?'var(--bad)':'var(--line)')+'"></i>';
+  let h='<section class="card"><h2>Ta prépa en entier<small>8 semaines · 23 nov → 17 janv.</small></h2>';
+  h+='<div class="chal" style="padding-top:0;border-top:0"><div class="l"><span>Semaine '+(wi+1)+' : objectif tenu</span><span>'+wpc+' %</span></div><div class="bar'+(wpc>=100?' ok':'')+'"><i style="width:'+wpc+'%"></i></div><span class="muted">'+wd+' / 3 séances</span></div>';
+  h+='<div class="chal"><div class="l"><span>Depuis le début de la prépa</span><span>'+pc+' %</span></div><div class="bar'+(pc>=70?' ok':'')+'"><i style="width:'+pc+'%"></i></div><span class="muted">'+dn+' / '+due.length+' séances</span></div>';
+  h+='<div class="muted" style="margin:6px 0 2px">Coche tes séances</div>'+wk.map(x=>'<label class="supp"><span><b>'+esc(dlong(x.date))+'</b><br><small class="muted">'+esc(x.name+' · '+x.txt)+'</small></span><input type="checkbox" data-act="slot" data-key="'+x.key+'" '+(slotDone(x)?'checked':'')+'></label>').join('');
+  const past=due.filter(x=>x.w!==wi);if(past.length)h+='<details style="margin-top:8px"><summary class="muted" style="cursor:pointer;min-height:40px">Cocher les séances des semaines passées</summary>'+past.map(x=>'<label class="supp"><span><b>'+esc(dlong(x.date))+'</b><br><small class="muted">'+esc(x.name+' · '+x.txt)+'</small></span><input type="checkbox" data-act="slot" data-key="'+x.key+'" '+(slotDone(x)?'checked':'')+'></label>').join('')+'</details>';
+  h+='<div class="list" style="margin-top:12px">'+PLAN.map((w,i)=>{const sl=all.filter(x=>x.w===i),n=sl.filter(slotDone).length;return '<div class="row" style="justify-content:space-between;flex-wrap:nowrap;'+(i===wi?'font-weight:700':'')+'"><span>S'+(i+1)+' · '+esc(dlabel(addD(PLAN_START,i*7)))+'</span><span>'+sl.map(dot).join('')+'<span class="muted"> '+n+'/3</span></span></div>'}).join('')+'</div>';
+  const up=wk.filter(x=>!slotDone(x)&&x.date>=today),tips=[];
+  if(up.length)tips.push({t:'blue',x:'Il te reste cette semaine : '+up.map(x=>dlong(x.date)+' ('+x.name.toLowerCase()+', '+x.txt+')').join(' ; ')+'.'});
+  else tips.push({t:'good',x:'Semaine bouclée : récupère bien et garde le rythme la semaine suivante.'});
+  tips.push(pc>=90?{t:'good',x:'Tout est tenu : tu peux charger un peu plus (2 s au km plus vite sur le fractionné long).'}:pc>=70?{t:'good',x:'Plan bien suivi : ne change rien, ne cours jamais plus vite que l’allure prévue.'}:pc>=50?{t:'warn',x:'Des séances manquées : on réduit le volume (moins de répétitions), pas l’allure. Pas de rattrapage double.'}:all.filter(x=>x.date<=today&&x.w<wi).every(x=>!slotDone(x))&&dn<=1?{t:'blue',x:'Les semaines 1 à 4 ne sont pas cochées : coche ce que tu as couru pour avoir ton vrai pourcentage.'}:{t:'warn',x:'Moins de la moitié du plan fait : garde seulement le mardi et le samedi, et vise 38:30 si ça ne remonte pas.'});
+  if(fetes(today)>0)tips.push({t:'warn',x:'Fêtes : 7 h 30 de sommeil, 2 litres d’eau, pas plus d’un verre, et un vrai repas avec protéines avant chaque séance.'});
+  tips.push({t:'blue',x:'Garde-fous : jamais plus vite que 3:42 au km. Mal au genou ou au dos : la séance saute.'});
+  const tips2=tips.splice(2);
+  h+='<div class="muted" style="margin:12px 0 4px"><b>Pour progresser</b></div><div class="ins" style="margin-top:0">'+tips.map(i=>'<div class="'+i.t+'"><span>'+esc(i.x)+'</span></div>').join('')+'</div>'+(tips2.length?'<details style="margin-top:6px"><summary class="muted" style="cursor:pointer;min-height:40px">Plus de conseils</summary><div class="ins" style="margin-top:0">'+tips2.map(i=>'<div class="'+i.t+'"><span>'+esc(i.x)+'</span></div>').join('')+'</div></details>':'');
+  const rs=[...S.runs].reverse().slice(0,15);
+  h+='<details style="margin-top:8px"><summary class="muted" style="cursor:pointer;min-height:40px"><b>Toutes tes séances ('+S.runs.length+')</b></summary>'+(rs.length?rs.map(r=>{const v=verdict(r);return '<div class="plan"><div class="dd"><small>'+DOW[dt(r.date).getDay()]+'</small>'+dt(r.date).getDate()+'</div><p><b>'+esc(r.title||'Séance')+'</b><br><span class="muted">'+(r.distKm?r.distKm.toFixed(1).replace('.',',')+' km · '+fmtT(r.durSec/r.distKm)+' au km':'')+'</span> '+(v?'<span class="pill '+v.cls+'">'+v.label+' '+v.score+'</span>':'')+'</p></div>'}).join(''):'<p class="muted">Aucune séance enregistrée.</p>')+'</details>';
+  return h+'</section>';
+}
+function aeroCard(base){
+  if(!base)return '';
+  const hr=S.profile.hrMax||202,vma=vmaKmh(base),rp=diagnose().rp;
+  const z=(a,b)=>Math.round(hr*a)+' à '+Math.round(hr*b);
+  return '<section class="card"><h2>Ta vitesse max et ton cœur<small>estimation</small></h2><div class="grid3"><div class="stat"><b>'+fmtT(kmhToPace(vma))+'</b><span>au km à fond (VMA)</span></div><div class="stat"><b>'+(rp?fmtT(rp):'–')+'</b><span>au km le jour J</span></div><div class="stat"><b>'+(rp?Math.round(3600/rp/vma*100)+' %':'–')+'</b><span>de ta vitesse max à allure course</span></div></div></div>'+
+   '<div class="ins"><div class="good"><span><b>Footing</b> : '+z(.65,.78)+' bpm, base aérobie.</span></div><div class="blue"><span><b>Seuil</b> : '+z(.85,.90)+' bpm, allure semi.</span></div><div class="warn"><span><b>À fond</b> : '+z(.94,1)+' bpm, répétitions de 400 à 1000 m.</span></div><div class="blue"><span><b>Pendant la course</b> : km 1 à 5 sous '+Math.round(hr*.915)+' bpm, km 6 à 9 jusqu’à '+Math.round(hr*.95)+', dernier km tout donner.</span></div></div>'+
+   '<p class="muted" style="margin:8px 0 0">Estimée à partir de tes chronos. Un test de 6 minutes à fond la confirmerait.</p></section>';
+}
+function runCard(r,withAI){
+  if(!r)return '';
+  const p=r.distKm?r.durSec/r.distKm:null;
+  const ins=insights(r).map(i=>'<div class="'+i.t+'">'+esc(i.x)+'</div>').join('');
+  return verdictHTML(r)+'<div class="grid3"><div class="stat"><b>'+(r.distKm?r.distKm.toFixed(2).replace('.',','):'–')+'</b><span>km</span></div><div class="stat"><b>'+(r.durSec?fmtT(r.durSec):'–')+'</b><span>durée</span></div><div class="stat"><b>'+(p?fmtT(p):'–')+'</b><span>allure /km</span></div><div class="stat"><b>'+(r.avgHr||'–')+'</b><span>FC moy.</span></div><div class="stat"><b>'+(r.maxHr||'–')+'</b><span>FC max</span></div><div class="stat"><b>'+(r.te&&r.te.aer?r.te.aer+(r.te.ana?' / '+r.te.ana:''):'–')+'</b><span>effet entr. aéro / anaéro</span></div></div>'+
+  repBars(r)+'<div class="ins">'+ins+'</div>'+
+  (withAI?'<div class="row" style="margin-top:14px"><button class="btn" data-act="analyze" data-id="'+esc(r.id)+'" data-busy="an-'+esc(r.id)+'" '+(SAMPLE?'':'disabled')+'>Analyse complète du coach</button></div><div class="say" data-out="an-'+esc(r.id)+'" '+(S.out['an-'+r.id]?'':'hidden')+'>'+esc(S.out['an-'+r.id]||'')+'</div>':'');
+}
+
+function vCoach(){
+  if(!S.loaded.runs)return '<div class="card"><div class="empty"><b>Chargement de tes données…</b>'+(S.slow?'Connexion lente. Les données arrivent dès que le stockage répond.':'')+'</div></div>';
+  const last=S.runs[S.runs.length-1],ch=challenges(),plan=nextPlan2(),dg=diagnose(),miss=slots().filter(x=>x.date<todayISO()&&!slotDone(x));
+  let h=widgets(dg)+'<section class="card"><h2>Tes 8 semaines<small>objectif tenu</small></h2>'+weekChart()+'</section>';h+='<details><summary class="btn ghost full">Détail de ma prépa</summary><div style="display:flex;flex-direction:column;gap:14px;margin-top:14px">'+prepCard(dg)+progressCard(dg)+'</div></details>';
+  if(!DB)h+='<div class="card"><div class="empty"><b>Stockage indisponible</b>Ouvre l’app depuis ton compte Claude pour enregistrer tes séances.</div></div>';
+  if(false){
+    h+='<section class="card"><details open><summary style="cursor:pointer;min-height:40px;font:700 17px var(--f-display)">Dernière séance : '+esc(last.title||'Séance')+' <small class="muted">'+esc(dlong(last.date))+'</small></summary>'+runCard(last,true)+'</details></section>';
+  }else{
+    
+  }
+  h+='<section class="card"><h2>Défis de la semaine<small>'+ch.xp+' points</small></h2>'+ch.list.map(c=>{const pc=c.m?Math.min(100,Math.round(c.v/c.m*100)):0;return '<div class="chal"><div class="l"><span>'+c.n+'</span><span>'+c.v+' / '+c.m+c.u+'</span></div><div class="bar'+(pc>=100?' ok':'')+'"><i style="width:'+pc+'%"></i></div></div>'}).join('')+'</section>';
+  h+='<section class="card"><h2>Cette semaine<small>programme à tenir · pour rattraper</small></h2><p class="muted" style="margin:0 0 6px">'+(miss.length?miss.length+' séance'+(miss.length>1?'s':'')+' en retard. À gauche le programme à tenir, à droite en violet ce qu’il faut ajouter pour rattraper.':'Aucun retard. À gauche le programme, à droite en violet ce qu’il faudrait ajouter.')+'</p>'+plan.map(p=>'<div class="plan'+(p.done?' done':'')+'"><div class="dd"><small>'+p.dow+'</small>'+p.day+'</div><p style="flex:1;min-width:0">'+esc(p.txt)+(p.done?' <span class="pill good">fait</span>':'')+'</p><p style="flex:1;min-width:0;margin:0;padding-left:10px;border-left:2px solid var(--violet);color:var(--violet);font-size:13px">'+esc(catchTxt(p.s,miss))+'</p></div>').join('')+'</section>';
+  h+='<section class="card"><h2>Pose ta question au coach</h2>'+
+    '<div class="chat" id="chat">'+S.chat.map(m=>'<div class="bub '+(m.role==='user'?'u':'a')+'">'+esc(m.content)+'</div>').join('')+'</div>'+
+    '<div class="say" data-out="chat" '+(S.busy.chat?'':'hidden')+'>'+esc(S.out.chat||'')+'</div>'+
+    '<div class="chips" style="margin:10px 0">'+['Que travailler cette semaine ?','Suis-je dans les temps pour 38:00 ?','Que manger avant ma prochaine séance ?'].map(q=>'<button class="chip" data-act="quick" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>'+
+    '<div class="row" style="flex-wrap:nowrap"><input id="chatq" placeholder="Écris au coach" value="'+esc(S.form.chatq||'')+'" autocomplete="off"><button class="btn" data-act="chat" data-busy="chat" '+(SAMPLE?'':'disabled')+'>Envoyer</button></div></section>';
+  return h;
+}
+
+/* ---------- parcours : calcul sur les vrais chemins (OpenRouteService) ---------- */
+const ORSB=['https://api.heigit.org/openrouteservice','https://api.openrouteservice.org'];
+function xmlEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function rtVal(k,d){return S.form[k]!=null?S.form[k]:d}
+const rad=x=>x*Math.PI/180;
+function hav(a,b){const dl=rad(b[1]-a[1]),dg=rad(b[0]-a[0]),h=Math.sin(dl/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dg/2)**2;return 12742000*Math.asin(Math.sqrt(h))}
+function cumOf(co){const c=[0];for(let i=1;i<co.length;i++)c.push(c[i-1]+hav(co[i-1],co[i]));return c}
+async function orsCall(path,body){
+  const key=(window.BLCFG&&BLCFG.get().orsKey)||'';
+  if(!key)throw Object.assign(new Error('Ajoute ta clé OpenRouteService dans Réglages.'),{user:1});
+  let last;
+  for(const b of ORSB){
+    try{
+      const o=body?{method:'POST',headers:{Authorization:key,'Content-Type':'application/json'},body:JSON.stringify(body)}:{headers:{Authorization:key}};
+      const r=await fetch(b+path,o);
+      if(r.status===401||r.status===403)throw Object.assign(new Error('Clé OpenRouteService refusée : vérifie-la dans Réglages.'),{user:1});
+      if(!r.ok){let m=await r.text();try{const j=JSON.parse(m);m=(j.error&&(j.error.message||j.error))||m}catch(e){}throw Object.assign(new Error(String(m).slice(0,140)),{user:1})}
+      return await r.json();
+    }catch(e){last=e;if(e.user)throw e}
+  }
+  throw Object.assign(new Error('Connexion impossible. Vérifie internet.'),{user:1});
+}
+async function orsGeo(txt){
+  const m=txt.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if(m)return {c:[+m[2],+m[1]],n:'Ma position'};
+  const j=await orsCall('/geocode/search?text='+encodeURIComponent(txt)+'&size=1');
+  const f=j.features&&j.features[0];if(!f)throw Object.assign(new Error('Adresse introuvable : '+txt),{user:1});
+  return {c:f.geometry.coordinates.slice(0,2),n:f.properties.label||txt};
+}
+function orsFeat(f){
+  const co=f.geometry.coordinates,cum=cumOf(co),s=f.properties.summary||{};
+  let road=0,state=0,path=0,tot=0;
+  const wt=(f.properties.extras&&f.properties.extras.waytype&&f.properties.extras.waytype.values)||[];
+  for(const [a,b,t] of wt){const L=cum[b]-cum[a];tot+=L;if(t===1)state+=L;if(t===1||t===2||t===3)road+=L;if(t>=4&&t<=7)path+=L}
+  return {co,dist:s.distance||cum[cum.length-1],asc:Math.round(f.properties.ascent||0),desc:Math.round(f.properties.descent||0),state:tot?state/tot:0,road:tot?road/tot:0,path:tot?path/tot:0};
+}
+async function planRoute(){
+  const km=parseFloat(String(rtVal('rt-km','10')).replace(',','.'));if(!(km>0))throw Object.assign(new Error('Indique la distance.'),{user:1});
+  const st=(rtVal('rt-start','')||'').trim();if(!st)throw Object.assign(new Error('Indique le départ.'),{user:1});
+  const en=(rtVal('rt-end','')||'').trim(),relief=rtVal('rt-relief','vallonne');
+  toast('Je cherche l’adresse…');const s=await orsGeo(st);
+  let rs=[];
+  const base={elevation:true,instructions:false,extra_info:['waytype']};
+  if(!en||en.toLowerCase()===st.toLowerCase()){
+    toast('Je calcule des boucles sur les chemins…');
+    const calls=[1,2,3,4,5,6,7].map(sd=>orsCall('/v2/directions/foot-hiking/geojson',{...base,coordinates:[s.c],options:{round_trip:{length:km*1000,points:3+(sd%3),seed:sd}}}).then(j=>orsFeat(j.features[0])).catch(e=>{if(e.user&&/clé|Connexion/.test(e.message))throw e;return null}));
+    rs=(await Promise.all(calls)).filter(Boolean);
+  }else{
+    toast('Je cherche l’arrivée…');const e=await orsGeo(en);toast('Je calcule les itinéraires…');
+    const body={...base,coordinates:[s.c,e.c],alternative_routes:{target_count:3,share_factor:.6,weight_factor:1.6}};
+    let j;try{j=await orsCall('/v2/directions/foot-hiking/geojson',body)}catch(er){if(/clé|Connexion/.test(er.message))throw er;delete body.alternative_routes;j=await orsCall('/v2/directions/foot-hiking/geojson',body)}
+    rs=j.features.map(orsFeat);
+  }
+  if(!rs.length)throw Object.assign(new Error('Aucun parcours trouvé. Essaie un autre départ ou une autre distance.'),{user:1});
+  if(!en){const near=rs.filter(r=>Math.abs(r.dist/1000-km)/km<=.2);if(near.length>=2)rs=near}
+  const safe=rs.filter(r=>r.state<=.03);if(safe.length>=2)rs=safe;
+  if(relief==='plat')rs.sort((a,b)=>a.asc/a.dist-b.asc/b.dist);
+  else if(relief==='cotes')rs.sort((a,b)=>b.asc/b.dist-a.asc/a.dist);
+  else rs.sort((a,b)=>Math.abs(a.asc/a.dist-.015)-Math.abs(b.asc/b.dist-.015));
+  const seen=new Set(),out=[];for(const r of rs){const k=Math.round(r.dist/150)+'|'+Math.round(r.asc/8);if(!seen.has(k)){seen.add(k);out.push(r)}}
+  S.rprops=out.slice(0,3).map(r=>({...r,start:s.n,km,relief}));S.ri=0;S.route=S.rprops[0];S.showGpx=false;
+}
+function fmtKm(m){return (m/1000).toFixed(1).replace('.',',')}
+function gmapsURL(r){
+  const co=(r&&r.co)||[];if(co.length<3)return '';
+  const n=Math.min(8,co.length-2),pts=[];
+  for(let i=1;i<=n;i++){const c=co[Math.round(i*(co.length-1)/(n+1))];pts.push(c[1].toFixed(5)+','+c[0].toFixed(5))}
+  const f=c=>c[1].toFixed(5)+','+c[0].toFixed(5);
+  return 'https://www.google.com/maps/dir/?api=1&origin='+f(co[0])+'&destination='+f(co[co.length-1])+'&waypoints='+encodeURIComponent(pts.join('|'))+'&travelmode=walking';
+}
+function gpxOf(r){
+  const nm=xmlEsc((r.start||'Parcours').split(',')[0]+' '+fmtKm(r.dist)+' km');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Bitum Leader" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>'+nm+'</name></metadata><trk><name>'+nm+'</name><trkseg>'+r.co.map(c=>'<trkpt lat="'+c[1].toFixed(6)+'" lon="'+c[0].toFixed(6)+'"><ele>'+(c[2]||0).toFixed(1)+'</ele></trkpt>').join('')+'</trkseg></trk></gpx>\n';
+}
+function rprofile(r){
+  const W=340,H=90,P=6,z=r.co.map(c=>c[2]||0),mn=Math.min(...z),mx=Math.max(...z),sp=Math.max(mx-mn,10),cum=cumOf(r.co),tot=cum[cum.length-1]||1;
+  const pts=r.co.map((c,i)=>[P+(cum[i]/tot)*(W-2*P),H-P-((z[i]-mn)/sp)*(H-2*P-10)]);
+  const step=Math.max(1,Math.floor(pts.length/180)),d=pts.filter((_,i)=>i%step===0||i===pts.length-1);
+  const line=d.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Profil d’altitude"><path d="'+line+' L'+(W-P)+' '+(H-P)+' L'+P+' '+(H-P)+' Z" fill="#A06BFF" fill-opacity=".25"/><path d="'+line+'" fill="none" stroke="#A06BFF" stroke-width="2"/><text x="'+P+'" y="10" font-size="9" fill="#A29DD6">'+Math.round(mx)+' m</text><text x="'+P+'" y="'+(H-1)+'" font-size="9" fill="#A29DD6">'+Math.round(mn)+' m</text></svg>';
+}
+function paintMap(){
+  const el=document.getElementById('rmap');
+  if(S._map){try{S._map.remove()}catch(e){}S._map=null}
+  if(!el||!window.L||!S.route||!S.route.co||el.clientWidth<10)return;
+  const m=L.map(el,{zoomControl:true});S._map=m;
+  const plan=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),topo=L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenTopoMap'});
+  plan.addTo(m);L.control.layers({Plan:plan,Relief:topo}).addTo(m);
+  const ll=S.route.co.map(c=>[c[1],c[0]]);
+  L.polyline(ll,{color:'#A06BFF',weight:5}).addTo(m);
+  L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#34D399',fillOpacity:1}).addTo(m);
+  L.circleMarker(ll[ll.length-1],{radius:6,color:'#fff',fillColor:'#FB7185',fillOpacity:1}).addTo(m);
+  m.fitBounds(L.latLngBounds(ll),{padding:[20,20]});
+}
+function routeCard(){
+  const r=S.route,saved=S.routes||[];
+  const opt=(k,def,list)=>list.map(([v,l])=>'<option value="'+v+'"'+(rtVal(k,def)===v?' selected':'')+'>'+l+'</option>').join('');
+  let h='<section class="card"><h2>Parcours<small>boucle ou A vers B</small></h2><div class="grid2">'+
+   '<label class="f" style="grid-column:1/-1">Départ<input id="rt-start" placeholder="Ex. place de la Mairie, Rennes" value="'+esc(rtVal('rt-start',''))+'"></label>'+
+   '<div class="row" style="grid-column:1/-1;margin-top:-4px"><button class="btn ghost sm" data-act="rloc">Utiliser ma position</button></div>'+
+   '<label class="f" style="grid-column:1/-1">Arrivée (vide = boucle qui revient au départ)<input id="rt-end" placeholder="Laisser vide pour une boucle" value="'+esc(rtVal('rt-end',''))+'"></label>'+
+   '<label class="f">Distance (km)<input id="rt-km" inputmode="decimal" value="'+esc(rtVal('rt-km','10'))+'"></label>'+
+   '<label class="f">Pour le jour<input id="rt-date" type="date" value="'+esc(rtVal('rt-date',''))+'"></label>'+
+   '<label class="f" style="grid-column:1/-1">Relief<select id="rt-relief">'+opt('rt-relief','vallonne',[['plat','Plat'],['vallonne','Vallonné'],['cotes','Côtes marquées (trail)']])+'</select></label></div>'+
+   '<div class="row" style="margin-top:12px"><button class="btn" data-act="route" data-busy="route">Créer mes parcours</button></div>'+
+   '<p class="muted" style="margin:10px 0 0">Tracé calculé sur les vrais chemins : GR, voies vertes, sentiers, avec le dénivelé réel.</p>';
+  if(r&&r.co){
+    const u=gmapsURL(r),pp=Math.round((r.path||0)*100),st=Math.round((r.state||0)*100);
+    if((S.rprops||[]).length>1)h+='<div class="row" style="margin-top:14px">'+S.rprops.map((x,k)=>'<button class="btn '+(k===S.ri?'':'ghost')+' sm" data-act="rpick" data-i="'+k+'">Proposition '+(k+1)+'</button>').join('')+'</div>';
+    h+='<div id="rmap" style="height:280px;border-radius:14px;margin:12px 0;overflow:hidden"></div>'+
+     '<div class="sstrip"><div class="t"><b>'+fmtKm(r.dist)+'</b><span>kilomètres</span></div><div class="t"><b>+'+r.asc+' m</b><span>dénivelé positif</span></div><div class="t"><b>−'+r.desc+' m</b><span>dénivelé négatif</span></div></div>'+
+     '<p style="margin:10px 0 0"><span class="pill">'+pp+' % de chemins</span> '+(st>0?'<span class="pill bad">'+st+' % sur départementale ou nationale</span>':'<span class="pill good">Aucune départementale ni nationale</span>')+'</p>'+
+     '<div style="margin-top:10px">'+rprofile(r)+'</div>'+
+     '<div class="row" style="margin-top:12px"><button class="btn" data-act="gpx">Télécharger le GPX</button>'+(u?'<a class="btn ghost" style="text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps</a>':'')+'<button class="btn ghost" data-act="rsave">Programmer</button></div>'+
+     '<p class="muted" style="margin:10px 0 0">Le GPX suit exactement le tracé calculé : envoie-le à ta montre ou à Strava. Le lien Google Maps n’est qu’une approximation.</p>';
+  }
+  if(saved.length)h+='<div class="list" style="margin-top:14px"><b>Parcours programmés</b>'+saved.map(x=>'<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><span><b>'+esc((x.start||'Parcours').split(',')[0])+'</b><br><span class="muted">'+(x.date?esc(dlabel(x.date))+' · ':'')+fmtKm(x.dist)+' km · +'+x.asc+' m</span></span><span class="row" style="flex-wrap:nowrap"><button class="btn ghost sm" data-act="rload" data-id="'+esc(x.id)+'">Voir</button><button class="btn ghost sm" data-act="rdel" data-id="'+esc(x.id)+'" aria-label="Supprimer">×</button></span></div>').join('')+'</div>';
+  return h+'</section>'}
+function runsStrip(){const rs=S.runs.filter(r=>r.date>=PLAN_START),km=rs.reduce((a,r)=>a+(+r.distKm||0),0),last=S.runs[S.runs.length-1],v=last&&verdict(last);
+  return '<div class="sstrip"><div class="t"><b>'+rs.length+'</b><span>séances depuis le 23 nov.</span></div><div class="t"><b>'+Math.round(km)+'</b><span>kilomètres courus</span></div><div class="t hi '+(v?(v.cls==='blue'?'warn':v.cls):'')+'"><b>'+(v?v.score:'–')+'</b><span>'+(v?esc(v.label)+' · dernière séance':'pas encore de séance')+'</span></div></div>'}
+function objStrip(){const g=diagnose(),base=baseVdot(),goal=S.profile.goalHigh,fp=fetes(todayISO())*FETES_PEN;
+  const pred=base?predTime(project(base,'real',Math.max(0,(g.d!=null?g.d/7:S.pred.weeks)-(fp>0?.4:0)),S.pred.spw),10000,S.pred.course):null;
+  const dd=g.d!=null&&g.d>=0?g.d:null;
+  const gap=pred?Math.round((pred-goal)/10):null;
+  return '<div class="sstrip"><div class="t"><b>'+(dd==null?'–':'J-'+dd)+'</b><span>avant la course</span></div><div class="t hi"><b>'+(pred?fmtT(pred):'–')+'</b><span>projection 10 km</span></div><div class="t '+(gap==null?'':gap<=0?'good':'warn')+'"><b>'+(gap==null?'–':(gap<=0?'':'+')+gap+' s')+'</b><span>'+(gap==null?'écart au km':gap<=0?'d’avance au km':'à gagner au km')+'</span></div></div>'}
+function vRuns(){
+  const sel=S.runs.find(r=>r.id===S.sel)||S.runs[S.runs.length-1];
+  const lim=IMG?IMG.maxCount:0;
+  let h=runsStrip()+'<div class="grp">Ma dernière séance</div>'+bilan(diagnose())+'<div class="grp">Préparer une sortie</div>'+routeCard()+'<div class="grp">Mes données</div><section class="card"><h2>Importer des captures<small>Garmin, Whoop, Strava</small></h2>'+
+   '<p class="muted" style="margin:0 0 10px">Ajoute les captures d’une séance (tableau des intervalles, graphique, résumé). Le coach lit les chiffres, tu corriges si besoin, puis tu enregistres.</p>'+
+   (IMG?'<label class="f">Captures d’écran (jusqu’à '+lim+')<input id="shots" type="file" accept="'+esc(IMG.mediaTypes.join(','))+'" multiple></label>':'<p class="muted">L’import d’images n’est pas disponible dans cette vue. Tu peux saisir la séance à la main ci-dessous.</p>')+
+   '<div class="thumbs" style="margin-top:10px">'+S.imp.urls.map(u=>'<img alt="Capture importée" src="'+u+'">').join('')+'</div>'+
+   '<label class="f" style="margin-top:10px">Contexte (facultatif)<textarea id="impctx" placeholder="Ex. 5 × 800 m, récup 2 min">'+esc(S.form.impctx||'')+'</textarea></label>'+
+   '<div class="row" style="margin-top:10px"><button class="btn" data-act="extract" data-busy="extract" '+(SAMPLE&&IMG&&S.imp.files.length?'':'disabled')+'>Lire les captures</button><button class="btn ghost" data-act="manual">Saisir à la main</button></div>'+
+   (S.imp.status?'<p class="muted" style="margin:10px 0 0">'+esc(S.imp.status)+'</p>':'')+'</section>';
+  if(S.imp.draft){const d=S.imp.draft;h+='<section class="card"><h2>Vérifie avant d’enregistrer</h2><div class="grid2">'+
+    fld('d-date','Date','date',d.date)+fld('d-title','Titre','text',d.title)+
+    '<label class="f">Type<select id="d-type">'+[['interval','Fractionné'],['race','Course'],['chrono','Chrono test'],['easy','Footing'],['long','Sortie longue']].map(([k,n])=>'<option value="'+k+'"'+(d.type===k?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+    fld('d-km','Distance (km)','text',d.distKm)+fld('d-dur','Durée (m:ss ou h:mm:ss)','text',d.durSec?fmtT(d.durSec):'')+fld('d-hr','FC moyenne','text',d.avgHr||'')+fld('d-hrmax','FC max','text',d.maxHr||'')+fld('d-te','Effet entr. aéro / anaéro','text',d.te&&d.te.aer?d.te.aer+' / '+(d.te.ana||''):'')+'</div>'+
+    '<label class="f" style="margin-top:10px">Répétitions (distance m @ temps, séparées par des virgules)<textarea id="d-reps" placeholder="800@3:00.6, 800@2:55.1">'+esc((d.reps||[]).map(x=>x.distM+'@'+fmtT(x.sec)).join(', '))+'</textarea></label>'+
+    '<div class="row" style="margin-top:12px"><button class="btn" data-act="saveDraft">Enregistrer la séance</button><button class="btn ghost" data-act="cancelDraft">Annuler</button></div></section>'}
+  h+='<div class="grp">Mes séances</div><section class="card"><h2>Historique<small>'+S.runs.length+' enregistrées</small></h2>';
+  if(!S.runs.length)h+='<div class="empty"><b>Aucune séance</b>Importe une capture ou saisis une séance à la main pour lancer ta courbe.</div>';
+  else h+='<div class="list">'+[...S.runs].reverse().map(r=>{const v=runVdot(r);return '<button class="run" data-act="sel" data-id="'+esc(r.id)+'" aria-current="'+(sel&&sel.id===r.id)+'"><span class="d"><small>'+MON[dt(r.date).getMonth()]+'</small>'+dt(r.date).getDate()+'</span><span class="m"><b>'+esc(r.title||'Séance')+'</b><span>'+(r.distKm?r.distKm.toFixed(2).replace('.',',')+' km':'')+(r.approx?' · date approximative':'')+(v?' · VDOT '+v.toFixed(1):'')+'</span></span><span class="t">'+(r.durSec?fmtT(r.durSec):'')+'</span></button>'}).join('')+'</div>';
+  h+='</section>';
+  if(sel){
+    h+='<section class="card"><h2>'+esc(sel.title||'Séance')+'<small>'+esc(dlong(sel.date))+'</small></h2>'+runCard(sel,true)+
+    (sel.comment?'<p class="muted" style="margin-top:12px">'+esc(sel.comment)+'</p>':'')+
+    '<div class="row" style="margin-top:14px">'+(S.confirmDel===sel.id?'<button class="btn danger sm" data-act="del" data-id="'+esc(sel.id)+'">Confirmer la suppression</button><button class="btn ghost sm" data-act="delno">Garder</button>':'<button class="btn ghost sm" data-act="delask" data-id="'+esc(sel.id)+'">Supprimer</button>')+'</div></section>';
+  }
+  return h;
+}
+function fld(id,label,type,val){return '<label class="f">'+label+'<input id="'+id+'" type="'+type+'" value="'+esc(val==null?'':val)+'" '+(type==='text'?'inputmode="'+(id==='d-km'||id==='d-hr'||id==='d-hrmax'?'decimal':'text')+'"':'')+'></label>'}
+
+function paceCurve(){
+  const t0=dt(PLAN_START).getTime()-2*864e5,t1=dt(S.profile.raceDate||'2027-01-17').getTime()+2*864e5,now=Date.now();
+  const pts=S.runs.filter(r=>r.date>=PLAN_START&&(r.reps||[]).length>=3).map(r=>({d:dt(r.date).getTime(),a:mean(repPaces(r)),l:r.reps[0].distM>=800})).sort((a,b)=>a.d-b.d);
+  if(!pts.length)return '<div class="empty"><b>Pas encore de courbe</b>Ajoute une séance de fractionné.</div>';
+  const goalP=S.profile.goalHigh/10,vals=[...pts.map(p=>p.a),goalP];
+  const lo=Math.floor((Math.min(...vals)-8)/15)*15,hi=Math.ceil((Math.max(...vals)+8)/15)*15;
+  const W=360,H=210,L=44,R=14,T=16,B=28,X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=s=>T+(s-lo)/(hi-lo)*(H-T-B);
+  let g='';for(let s=lo;s<=hi;s+=15)g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(s).toFixed(1)+'" y2="'+Y(s).toFixed(1)+'"/><text x="'+(L-6)+'" y="'+(Y(s)+3).toFixed(1)+'" text-anchor="end">'+fmtT(s)+'</text>';
+  [['2026-12-01','1 déc.'],['2026-12-15','15 déc.'],['2027-01-01','1 janv.'],['2027-01-17','Course']].forEach(([d,l])=>{const x=X(dt(d).getTime());g+='<text x="'+x.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle"'+(l==='Course'?' style="fill:var(--violet);font-weight:700"':'')+'>'+l+'</text>'});
+  const goal='<line class="dash" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(goalP).toFixed(1)+'" y2="'+Y(goalP).toFixed(1)+'" style="stroke:var(--good)"/><text x="'+(W-R-2)+'" y="'+(Y(goalP)-5).toFixed(1)+'" text-anchor="end" style="fill:var(--good);font-weight:700">objectif course '+fmtT(goalP)+' au km</text>';
+  const lg=pts.filter(p=>p.l),line=lg.length>1?'<polyline class="ln" stroke="url(#pc)" points="'+lg.map(p=>X(p.d).toFixed(1)+','+Y(p.a).toFixed(1)).join(' ')+'"/>':'';
+  const dots=pts.map((p,i)=>'<circle class="pt" cx="'+X(p.d).toFixed(1)+'" cy="'+Y(p.a).toFixed(1)+'" r="'+(p.l?5:4)+'" style="'+(p.l?'':'opacity:.55')+'"/><text class="lb" x="'+X(p.d).toFixed(1)+'" y="'+(Y(p.a)+(i%2?17:-9)).toFixed(1)+'" text-anchor="middle">'+fmtT(p.a)+'</text>').join('');
+  const xn=X(now),nm=(now>=t0&&now<=t1)?'<line class="dash" x1="'+xn.toFixed(1)+'" x2="'+xn.toFixed(1)+'" y1="'+T+'" y2="'+(H-B)+'" opacity=".5"/>':'';
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Allure de tes répétitions séance après séance"><defs><linearGradient id="pc" x1="0" x2="1"><stop offset="0" style="stop-color:var(--blue)"/><stop offset="1" style="stop-color:var(--violet)"/></linearGradient></defs>'+g+goal+nm+line+dots+'</svg><p class="muted" style="margin:6px 0 0">Allure moyenne de tes répétitions, au km. Plus c’est haut, plus c’est rapide. Points pleins : séances longues. Points pâles : séances courtes.</p>';
+}
+function progressSVG(){
+  const pts=S.runs.map(r=>({d:dt(r.date),v:runVdot(r),r})).filter(p=>p.v&&p.d.getTime()>=dt(PLAN_START).getTime()-864e5).sort((a,b)=>a.d-b.d);
+  const base=baseVdot();
+  if(!pts.length||!base)return '<div class="empty"><b>Pas encore de courbe</b>Enregistre une course ou une séance de fractionné pour tracer ta progression.</div>';
+  const now=new Date(),raceT=S.profile.raceDate?dt(S.profile.raceDate).getTime():now.getTime()+S.pred.weeks*6048e5,t0=dt(PLAN_START).getTime()-2*864e5,t1=raceT+4*864e5;
+  const cur=timeFor(base,10000);
+  const lines=['safe','real','bold'].map(k=>({k,sec:predTime(project(base,k,S.pred.weeks,S.pred.spw),10000,S.pred.course)}));
+  const vals=[...pts.map(p=>timeFor(p.v,10000)),cur,...lines.map(l=>l.sec),S.profile.goalLow,S.profile.goalHigh];
+  const lo=Math.floor((Math.min(...vals)-40)/30)*30,hi=Math.ceil((Math.max(...vals)+40)/30)*30;
+  const W=360,H=230,L=44,R=14,T=14,B=28;
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=s=>T+(s-lo)/(hi-lo)*(H-T-B);
+  const step=(hi-lo)>420?60:30;let g='';
+  for(let s=lo;s<=hi;s+=step)g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(s).toFixed(1)+'" y2="'+Y(s).toFixed(1)+'"/><text x="'+(L-6)+'" y="'+(Y(s)+3).toFixed(1)+'" text-anchor="end">'+fmtT(s)+'</text>';
+  const m0=new Date(t0);let m=new Date(m0.getFullYear(),m0.getMonth()+1,1);const months=[];while(m.getTime()<t1){months.push(new Date(m));m=new Date(m.getFullYear(),m.getMonth()+1,1)}
+  const every=months.length>9?3:months.length>5?2:1;
+  months.forEach((mm,i)=>{if(i%every===0)g+='<text x="'+X(mm.getTime()).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+MON[mm.getMonth()]+(mm.getMonth()===0?' '+String(mm.getFullYear()).slice(2):'')+'</text>'});
+  const band='<rect class="band" x="'+L+'" y="'+Y(S.profile.goalLow).toFixed(1)+'" width="'+(W-L-R)+'" height="'+Math.max(2,Y(S.profile.goalHigh)-Y(S.profile.goalLow)).toFixed(1)+'"/><text x="'+(W-R-2)+'" y="'+(Y(S.profile.goalLow)-4).toFixed(1)+'" text-anchor="end" style="fill:var(--good);font-weight:600">objectif '+fmtT(S.profile.goalLow)+'–'+fmtT(S.profile.goalHigh)+'</text>';
+  const xn=X(now.getTime()),xr=X(raceT);
+  const fan='<polygon class="fan" fill="url(#fg)" points="'+xn.toFixed(1)+','+Y(cur).toFixed(1)+' '+xr.toFixed(1)+','+Y(lines[0].sec).toFixed(1)+' '+xr.toFixed(1)+','+Y(lines[2].sec).toFixed(1)+'"/>';
+  const sel=S.pred.scn==='now'?cur:lines.find(l=>l.k===S.pred.scn).sec;
+  const proj='<line class="dash" x1="'+xn.toFixed(1)+'" y1="'+Y(cur).toFixed(1)+'" x2="'+xr.toFixed(1)+'" y2="'+Y(lines[0].sec).toFixed(1)+'"/><line class="dash" x1="'+xn.toFixed(1)+'" y1="'+Y(cur).toFixed(1)+'" x2="'+xr.toFixed(1)+'" y2="'+Y(lines[2].sec).toFixed(1)+'"/><line class="ln" stroke="url(#lg)" x1="'+xn.toFixed(1)+'" y1="'+Y(cur).toFixed(1)+'" x2="'+xr.toFixed(1)+'" y2="'+Y(sel).toFixed(1)+'"/>'+
+    '<circle class="pt last" cx="'+xr.toFixed(1)+'" cy="'+Y(sel).toFixed(1)+'" r="6"/><text class="lb" x="'+(xr-8).toFixed(1)+'" y="'+(Y(sel)-10).toFixed(1)+'" text-anchor="end">'+fmtT(sel)+'</text>';
+  let hist='';const path=pts.map(p=>X(p.d.getTime()).toFixed(1)+','+Y(timeFor(p.v,10000)).toFixed(1));
+  if(pts.length>1)hist+='<polyline class="ln" stroke="var(--blue)" points="'+path.join(' ')+'"/>';
+  pts.forEach((p,i)=>{const x=X(p.d.getTime()),y=Y(timeFor(p.v,10000));hist+='<circle class="pt" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5"/><text class="lb" x="'+x.toFixed(1)+'" y="'+(y+(i%2?18:-10)).toFixed(1)+'" text-anchor="'+(x<L+24?'start':'middle')+'">'+fmtT(timeFor(p.v,10000))+'</text>'});
+  const nowMark='<line class="dash" x1="'+xn.toFixed(1)+'" x2="'+xn.toFixed(1)+'" y1="'+T+'" y2="'+(H-B)+'" opacity=".5"/><text x="'+xn.toFixed(1)+'" y="'+(T+8)+'" text-anchor="middle">aujourd’hui</text>';
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Courbe de ton 10 km équivalent et projection jusqu’à ta course"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--blue)"/><stop offset="1" style="stop-color:var(--violet)"/></linearGradient><linearGradient id="fg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--blue)"/><stop offset="1" style="stop-color:var(--violet)"/></linearGradient></defs>'+g+band+fan+hist+nowMark+proj+'</svg>';
+}
+
+const ICO=[[/bilan/i,'M4 20V10M10 20V4M16 20v-8M22 20H2'],[/^parcours/i,'M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10zM12 12.5v.01'],[/importer/i,'M12 16V4M7 9l5-5 5 5M4 20h16'],[/historique/i,'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],[/^j-\d|prochaine course|^course/i,'M5 21V4M5 4h12l-2.5 4L17 12H5'],[/programme/i,'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],[/variante/i,'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4'],[/peux courir/i,'M12 8v5l3 2M9 2h6M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16'],[/vitesse max|cœur|coeur/i,'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'],[/progression/i,'M3 17l6-6 4 4 8-9M15 6h6v6'],[/calcul/i,'M12 8h.01M11 12h1v5h1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],[/repas|manger|menu|nutrition/i,'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10'],[/eau|boisson|dicter/i,'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'],[/whoop|sommeil/i,'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'],[/profil|réglage/i,'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z']];
+function icoFor(t){const m=ICO.find(x=>x[0].test(t));return '<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(m?m[1]:'M4 6h16M4 12h16M4 18h10')+'"/></svg></span>'}
+function accord(h){return h.replace(/<section class="card"([^>]*)><h2>([\s\S]*?)<\/h2>([\s\S]*?)<\/section>/g,(m,at,t,b)=>{const k=t.replace(/<[^>]*>/g,'').trim();return '<details class="card acc" data-k="'+esc(k)+'"'+at+((S.openK||{})[k]?' open':'')+'><summary>'+icoFor(k)+'<b>'+t+'</b></summary><div class="accb">'+b+'</div></details>'})}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('acc')){S.openK=S.openK||{};S.openK[d.dataset.k]=d.open;if(d.open)setTimeout(()=>{try{paintMap()}catch(e){}},50)}},true);
+function vGoal(){
+  if(!S.loaded.runs)return '<div class="card"><div class="empty"><b>Chargement…</b></div></div>';
+  const P=S.pred,base=baseVdot();
+  const refs=S.runs.filter(r=>runVdot(r)!=null);
+  const top=objStrip()+'<div class="grp">Ma course</div>'+todayCard(diagnose())+programme(diagnose())+'<div class="grp">Mes prévisions</div>';const wrapMore=x=>top+x;
+  let h='<section class="card"><h2>Ta variante<small>change, compare</small></h2>'+
+   '<div class="f muted" style="margin-bottom:6px">Scénario de progression</div><div class="seg" role="group" aria-label="Scénario">'+Object.entries(SCN).map(([k,s])=>'<button data-act="scn" data-k="'+k+'" aria-pressed="'+(P.scn===k)+'">'+s.n+'</button>').join('')+'</div>'+
+   '<div class="f muted" style="margin:12px 0 6px">Séances de course par semaine</div><div class="seg" role="group" aria-label="Séances par semaine">'+[3,4,5].map(n=>'<button data-act="spw" data-k="'+n+'" aria-pressed="'+(P.spw===n)+'">'+n+' séances</button>').join('')+'</div>'+
+   '<label class="f" style="margin-top:12px">Semaines de préparation : <b id="wk" style="color:var(--fg)">'+P.weeks+'</b><input id="weeks" type="range" min="0" max="40" value="'+P.weeks+'"></label>'+
+   '<div class="grid2" style="margin-top:12px"><label class="f">Base de calcul<select id="ref"><option value="mix"'+(P.ref==='mix'?' selected':'')+'>Forme actuelle (mix)</option>'+refs.map(r=>'<option value="'+esc(r.id)+'"'+(P.ref===r.id?' selected':'')+'>'+esc(dlabel(r.date)+' · '+(r.title||'Séance'))+'</option>').join('')+'</select></label>'+
+   '<label class="f">Parcours<select id="course">'+Object.entries(COURSE).map(([k,c])=>'<option value="'+k+'"'+(P.course===k?' selected':'')+'>'+c.n+'</option>').join('')+'</select></label></div></section>';
+  if(!base){return wrapMore(h+'<section class="card"><div class="empty"><b>Il me faut une base</b>Enregistre une course ou un fractionné pour calculer tes temps.</div></section>')}
+  const v=project(base,P.scn,P.weeks,P.spw);
+  const t10=predTime(v,10000,P.course),t20=predTime(v,20000,P.course);
+  const lo=predTime(project(base,'safe',P.weeks,P.spw),10000,P.course),hi=predTime(project(base,'bold',P.weeks,P.spw),10000,P.course);
+  const lo20=predTime(project(base,'safe',P.weeks,P.spw),20000,P.course),hi20=predTime(project(base,'bold',P.weeks,P.spw),20000,P.course);
+  const refRace=[...S.runs].reverse().find(r=>(r.type==='race'||r.type==='chrono')&&r.distKm>=5);
+  const needHi=vdotFrom(10000,S.profile.goalHigh),needLo=vdotFrom(10000,S.profile.goalLow);
+  const perWeek=P.weeks>0?Math.max(0,(needHi-base)/P.weeks):null;
+  const goalOk=t10<=S.profile.goalHigh;
+  const gap=t10-S.profile.goalHigh;
+  h+='<section class="card"><h2>Ce que tu peux courir<small>'+SCN[P.scn].n+' · '+P.weeks+' sem.</small></h2><div class="pred"><div class="stat"><span>10 km</span><div class="big">'+fmtT(t10)+'</div><span>'+fmtT(t10/10)+' /km · de '+fmtT(lo)+' à '+fmtT(hi)+'</span></div><div class="stat"><span>20 km</span><div class="big">'+fmtT(t20)+'</div><span>'+fmtT(t20/20)+' /km · de '+fmtT(lo20)+' à '+fmtT(hi20)+'</span></div></div>'+
+   '<div class="ins"><div class="'+(goalOk?'good':'warn')+'">'+(goalOk?'Objectif '+fmtT(S.profile.goalHigh)+' atteint dans ce scénario, avec '+fmtT(-gap)+' de marge.':'Il manque '+fmtT(gap)+' pour passer sous '+fmtT(S.profile.goalHigh)+' dans ce scénario.')+'</div>'+
+   '<div class="blue">Pour '+fmtT(S.profile.goalHigh)+', il faut tenir '+fmtT(S.profile.goalHigh/10)+' au km sur 10 km. Aujourd’hui ta forme donne '+fmtT(timeFor(base,10000)/10)+' au km'+(perWeek!=null?' : environ '+Math.round((timeFor(base,10000)-S.profile.goalHigh)/Math.max(1,P.weeks))+' s à gagner sur le 10 km chaque semaine.':'.')+'</div>'+
+   (refRace?'<div class="blue">Recoupement Riegel depuis ta course du '+esc(dlabel(refRace.date))+' ('+fmtT(refRace.durSec)+' sur '+refRace.distKm.toFixed(1).replace('.',',')+' km) : '+fmtT(riegel(refRace.durSec,refRace.distKm,10))+' sur 10 km, '+fmtT(riegel(refRace.durSec,refRace.distKm,20))+' sur 20 km, sans progression.</div>':'')+'</div></section>';
+  h+='<section class="card"><h2>Ma prochaine course<small>le coach étudie le parcours</small></h2>'+
+   '<div class="grid2"><label class="f">Nom et ville de la course<input id="race-name" placeholder="Ex. 10 km de Rennes" value="'+esc(S.form['race-name']!=null?S.form['race-name']:(S.profile.raceName||''))+'"></label><label class="f">Date<input id="race-date" type="date" value="'+esc(S.form['race-date']!=null?S.form['race-date']:(S.profile.raceDate||''))+'"></label></div>'+
+   '<div class="row" style="margin-top:12px"><button class="btn" data-act="raceAI" data-busy="race" '+(SAMPLE?'':'disabled')+'>Étudier le parcours et me coacher</button></div>'+
+   (WEB?'':'<p class="muted" style="margin:8px 0 0">La recherche web n’est pas disponible dans cette vue : le coach s’appuiera sur ce qu’il connaît du parcours.</p>')+
+   '<div class="say" data-out="race" '+((S.out.race||S.profile.raceCourse)?'':'hidden')+'>'+esc(S.out.race||S.profile.raceCourse||'')+'</div></section>';
+  h+='<div class="grp">Analyse</div>'+aeroCard(base);
+  h+='<section class="card"><h2>Ta progression<small>10 km équivalent</small></h2>'+progressSVG()+'<p class="muted" style="margin:8px 0 0">Chaque point convertit une course ou un fractionné en temps de 10 km. La zone verte est ton objectif. L’éventail va du scénario prudent à l’ambitieux.</p></section>';
+  h+='<section class="card"><h2>Comment c’est calculé</h2><p class="muted" style="margin:0">Je transforme ta course et tes répétitions en un temps de 10 km, puis j’ajoute le gain possible chaque semaine selon le scénario. J’enlève un peu de temps pendant les fêtes (repas, alcool, peu de sommeil), jusqu’au 10 janvier. C’est une estimation, pas une promesse.</p></section>';
+  return wrapMore(h);
+}
+
+function whoopCard(s){
+  const d=getDay(s),w=d.whoop||{},r=d.recovery,sl=d.sleepH;
+  const rz=r==null?['','']:r>=67?['good','Vert : séance dure possible']:r>=34?['warn','Jaune : séance normale']:['bad','Rouge : séance légère'];
+  const sz=sl==null?['','']:sl>=7.5?['good','Bon sommeil']:sl>=6.5?['warn','Un peu court']:['bad','Trop court'];
+  const f=(id,l,v,u)=>'<label class="f" style="align-items:center;text-align:center">'+l+'<input id="'+id+'" inputmode="decimal" value="'+esc(v==null?'':v)+'" placeholder="–" style="text-align:center;font:800 26px var(--f-display);padding:8px 4px">'+(u?'<span class="muted">'+u+'</span>':'')+'</label>';
+  return '<section class="card"><h2>Whoop du jour<small>à saisir</small></h2><div class="grid2">'+
+   '<div class="stat" style="text-align:center">'+f('w-rec','Récupération',r,'%')+(rz[0]?'<span class="pill '+rz[0]+'" style="margin-top:8px">'+rz[1]+'</span>':'')+'</div>'+
+   '<div class="stat" style="text-align:center">'+f('w-sleep','Sommeil',sl,'heures')+'<div class="row" style="justify-content:center;margin-top:6px;flex-wrap:nowrap"><button class="btn ghost sm" data-act="sleep" data-k="-0.5" aria-label="Moins une demi-heure">−30 min</button><button class="btn ghost sm" data-act="sleep" data-k="0.5" aria-label="Plus une demi-heure">+30 min</button></div>'+(sz[0]?'<span class="pill '+sz[0]+'" style="margin-top:8px">'+sz[1]+'</span>':'')+'</div></div>'+
+   '<div class="grid2" style="margin-top:10px"><div class="stat" style="text-align:center">'+f('w-hrv','HRV',w.hrv,'ms')+'</div><div class="stat" style="text-align:center">'+f('w-rhr','FC repos',w.rhr,'bpm')+'</div></div></section>'}
+function voiceCard(s){
+  const d=getDay(s),w=d.whoop||{},bits=[];
+  if(d.recovery!=null)bits.push('récupération '+d.recovery+' %');if(d.sleepH!=null)bits.push('sommeil '+String(d.sleepH).replace('.',',')+' h');if(w.hrv!=null)bits.push('HRV '+w.hrv);if(w.rhr!=null)bits.push('FC repos '+w.rhr);if(w.strain!=null)bits.push('effort '+w.strain);
+  return '<section class="card"><h2>Dicter<small>repas et Whoop</small></h2><textarea id="voice" placeholder="Ex. j’ai pris un shaker et 2 œufs. Whoop : récupération 62 %, sommeil 7 h 10, HRV 54">'+esc(S.form.voice||'')+'</textarea><div class="row" style="margin-top:10px">'+(DICT?'<button class="btn ghost" data-act="dictate">'+(S.dict?'Arrêter le micro':'Dicter')+'</button>':'')+'<button class="btn" data-act="voice" data-busy="voice" '+(SAMPLE?'':'disabled')+'>Enregistrer</button></div>'+(DICT?'':'<p class="muted" style="margin:8px 0 0">Appuie sur le micro du clavier de ton iPhone pour dicter.</p>')+(bits.length?'<p style="margin:10px 0 0"><span class="pill blue">Whoop</span> '+esc(bits.join(' · '))+'</p>':'')+'</section>'}
+function objCard(s){
+  const d=getDay(s),tx=dayTxt(s,weekMap(diagnose()))||'',tr=/Fractionné|Footing|Sortie/i.test(tx);
+  const tot=(d.meals||[]).reduce((a,m)=>({k:a.k+(+m.kcal||0),p:a.p+(+m.p||0)}),{k:0,p:0});
+  const eauG=tr?2500:2000,w=d.water||0,cf=d.cafe||0,th=d.the||0,kc=S.profile.kcal||2500,pr=S.profile.prot||105;
+  const R=(ok,txt,val,why)=>'<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>'+(ok===true?'<span class="pill good">bon</span>':ok===false?'<span class="pill bad">pas bon</span>':'<span class="pill warn">à surveiller</span>')+' '+esc(txt)+'</span><b style="white-space:nowrap">'+esc(val)+'</b></div><div class="muted">'+esc(why)+'</div></div>';
+  const mug=(k,n)=>'<div class="row" style="margin-top:4px"><button class="btn ghost sm" data-act="mug" data-k="'+k+'" data-d="-1">− 1 mug</button><button class="btn ghost sm" data-act="mug" data-k="'+k+'" data-d="1">+ 1 mug</button></div>';
+  const L=(w/1000).toFixed(1).replace('.',',');
+  return '<section class="card"><h2>Mes objectifs nutrition<small>bon ou pas bon</small></h2>'+
+   R(w>=eauG?true:w>=eauG*.6?null:false,'Eau pure : '+(eauG/1000).toFixed(1).replace('.',',')+' L en plus du café et du thé',L+' L','Compte seulement l’eau, pas les mugs. Bois-en 1 verre toutes les heures, et 500 ml autour de ta course.')+
+   R(cf<=3?true:cf===4?null:false,'Café : 3 mugs maximum',cf+' mug'+(cf>1?'s':''),cf<=3?'Bon : sous 300 mg de caféine, ton sommeil et ton cœur ne souffrent pas.':cf===4?'À la limite : arrête-toi là, et plus de café après 14 h.':'Trop : au-delà de 4 mugs, tu dors moins bien et ta récupération baisse.')+mug('cafe')+
+   R(th<=3?true:null,'Thé : 3 mugs maximum',th+' mug'+(th>1?'s':''),'Bon l’après-midi, mais pas après 16 h. Boire un verre d’eau entre deux thés.')+mug('the')+
+   R(tot.p>=pr?true:tot.p>=pr*.7?null:false,'Protéines : '+pr+' g',Math.round(tot.p)+' g',tot.p>=pr?'Bon : tes muscles récupèrent.':'Il en manque '+Math.round(pr-tot.p)+' g : un shaker de plus ou 130 g de poulet.')+
+   R(tot.k>=kc*.9&&tot.k<=kc*1.15?true:tot.k<kc*.6?false:null,'Énergie : environ '+kc+' kcal',Math.round(tot.k)+' kcal',tot.k<kc*.9?'Pas assez mangé : tu risques de manquer d’énergie à ta séance.':tot.k>kc*1.15?'Un peu au-dessus de ta cible.':'Bon : assez pour courir et récupérer.')+
+   R(d.supp&&d.supp.creatine?true:null,'Créatine : 5 g par jour',d.supp&&d.supp.creatine?'prise':'pas encore','Un verre d’eau avec ton premier café, tous les jours, même au repos.')+'</section>'}
+function menuCard(s){
+  const tx=dayTxt(s,weekMap(diagnose()))||'',iv=/Fractionné/.test(tx),ft=/Footing|Sortie|footing/.test(tx)&&!iv,sa=/Salle/.test(tx),d=getDay(s);
+  const k=iv?{n:'Jour de fractionné',c:100,kc:2700,eau:2500}:ft?{n:'Jour de footing',c:80,kc:2500,eau:2500}:sa?{n:'Jour de salle',c:70,kc:2450,eau:2000}:{n:'Jour de repos',c:55,kc:2300,eau:2000};
+  const prot=S.profile.prot||105,cD=Math.round(k.c*.75+25),cS=Math.round(k.c*.8*.75+25);
+  const it=(id,lab,kc,p,c,f)=>({id,lab,kc,p,c,f});
+  const sh=it('shaker1','Shaker de protéines (25 g)',120,25,3,2);
+  const L=[
+   {h:'Matin · tes 3 cafés',t:'Un grand verre d’eau avec chaque café, soit 750 ml. Mets ta créatine (5 g) dans le premier verre.',supp:'creatine'},
+   {h:'10 h · à la place de la fringale',t:'Un shaker de protéines (25 g) dans 300 ml d’eau ou de lait. Pas besoin de manger solide.',it:sh},
+   {h:'13 h · déjeuner',t:'130 g de poulet, poisson ou œufs + '+k.c+' g de riz ou de pâtes (poids cru) + légumes + un filet d’huile d’olive.',it:it('dej','Déjeuner complet',cD*4+160+180,40,cD,20)}];
+  if(iv)L.push({h:'1 h 30 avant la séance',t:'1 banane + 3 dattes, 400 ml d’eau. Rien de gras.',it:it('pre','Banane + dattes',190,2,45,0)});
+  else if(ft)L.push({h:'Avant la sortie',t:'1 banane ou 2 biscottes au miel, 300 ml d’eau.',it:it('pre','Banane ou biscottes miel',130,2,30,0)});
+  if(iv||ft)L.push({h:'Dans l’heure après la course',t:'Un shaker de protéines (25 g) avec une banane ou 500 ml de lait chocolaté.',it:it('shaker2','Shaker + banane après course',250,26,35,2)});
+  else if(sa)L.push({h:'Après la salle',t:'Un shaker de protéines (25 g) avec un fruit.',it:it('shaker2','Shaker + fruit après salle',200,26,25,2)});
+  L.push({h:'Après-midi · ton thé',t:'Alterne un verre d’eau et un thé. Arrête les thés vers 16 h. Une collation : 2 tranches de pain complet + fromage blanc.',it:it('snack','Pain complet + fromage blanc',300,18,40,5)});
+  L.push({h:'Soir',t:'120 g de poisson ou d’œufs + '+Math.round(k.c*.8)+' g de riz ou de pâtes (cru) + légumes + un fruit.',it:it('diner','Dîner complet',cS*4+140+160,35,cS,18)});
+  const has=id=>(d.meals||[]).some(m=>m.tag===id);
+  const row=x=>{const ch=x.supp?(d.supp&&d.supp[x.supp]):has(x.it.id);
+    const box=x.supp?'<input type="checkbox" data-act="supp" data-k="'+x.supp+'" '+(ch?'checked':'')+'>':'<input type="checkbox" data-act="meal" data-id="'+x.it.id+'" data-l="'+esc(x.it.lab)+'" data-k="'+Math.round(x.it.kc)+'" data-p="'+x.it.p+'" data-c="'+x.it.c+'" data-f="'+x.it.f+'" '+(ch?'checked':'')+'>';
+    return '<label class="supp" style="align-items:flex-start"><span><b>'+esc(x.h)+'</b><br><small class="muted">'+esc(x.t)+'</small></span>'+box+'</label>'};
+  const w=d.water||0,wp=Math.min(100,Math.round(w/k.eau*100));
+  const fp=fetes(s)>0?'<div class="ins"><div class="warn"><span>Période de Noël : garde tes 3 repas, légumes d’abord, 1 verre d’alcool maximum, couche-toi avant minuit la veille d’une séance.</span></div></div>':'';
+  return '<section class="card"><h2>Ce que tu dois manger<small>'+esc(dlabel(s))+' · '+k.n+'</small></h2><p class="muted" style="margin:0 0 6px">Coche ce que tu as pris : le bilan du jour se remplit tout seul. Objectif : environ '+k.kc+' kcal et '+prot+' g de protéines.</p>'+
+   '<div class="chal" style="border-top:0"><div class="l"><span>Eau pure (sans café ni thé)</span><span>'+(w/1000).toFixed(2).replace('.',',')+' / '+(k.eau/1000).toFixed(1).replace('.',',')+' L</span></div><div class="bar'+(w>=k.eau?' ok':'')+'"><i style="width:'+wp+'%"></i></div></div>'+
+   '<div class="row" style="margin:8px 0 6px"><button class="btn ghost sm" data-act="water" data-k="250">+ 1 verre</button><button class="btn ghost sm" data-act="water" data-k="500">+ 500 ml</button><button class="btn ghost sm" data-act="water" data-k="-250">− 1 verre</button></div>'+
+   L.map(row).join('')+fp+'</section>'}
+function vFood(){
+  if(!S.loaded.days&&DB)return '<div class="card"><div class="empty"><b>Chargement…</b></div></div>';
+  const d=getDay(S.date),isToday=S.date===todayISO();
+  const tot=d.meals.reduce((a,m)=>({k:a.k+(+m.kcal||0),p:a.p+(+m.p||0),c:a.c+(+m.c||0),f:a.f+(+m.f||0)}),{k:0,p:0,c:0,f:0});
+  const pct=(v,m)=>Math.min(100,Math.round(v/m*100));
+  const runToday=S.runs.find(r=>r.date===S.date);
+  let h='<section class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn ghost sm" data-act="day" data-k="-1" aria-label="Jour précédent">‹</button><b style="font-family:var(--f-display)">'+(isToday?'Aujourd’hui · ':'')+esc(dlong(S.date))+'</b><button class="btn ghost sm" data-act="day" data-k="1" aria-label="Jour suivant" '+(isToday?'disabled':'')+'>›</button></div>'+(runToday?'<p class="muted" style="margin:8px 0 0">Jour d’entraînement : '+esc(runToday.title||'séance')+'.</p>':'')+'</section>';
+  h+=whoopCard(S.date)+voiceCard(S.date)+menuCard(S.date)+objCard(S.date)+'<section class="card"><h2>Bilan du jour<small>'+Math.round(tot.k)+' kcal</small></h2>'+
+   [['Énergie',tot.k,S.profile.kcal,'kcal'],['Protéines',tot.p,S.profile.prot,'g']].map(([n,v,m,u])=>'<div class="chal"><div class="l"><span>'+n+'</span><span>'+Math.round(v)+' / '+m+' '+u+'</span></div><div class="bar'+(v>=m?' ok':'')+'"><i style="width:'+pct(v,m)+'%"></i></div></div>').join('')+
+   '<p class="muted" style="margin:8px 0 0">Glucides '+Math.round(tot.c)+' g · Lipides '+Math.round(tot.f)+' g</p>'+
+   '<div class="row" style="margin-top:12px"><button class="btn" data-act="foodAI" data-busy="food" '+(SAMPLE&&d.meals.length?'':'disabled')+'>Avis du coach sur ma journée</button></div><div class="say" data-out="food" '+(S.out.food?'':'hidden')+'>'+esc(S.out.food||'')+'</div></section>';
+  h+='<section class="card"><h2>Ajouter un repas</h2><div class="chips" style="margin-bottom:10px">'+['Café du matin','Thé','Collation de 10 h','Déjeuner','Collation','Dîner'].map(n=>'<button class="chip" data-act="preset" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>'+
+   '<label class="f">Ce que tu as mangé ou bu<textarea id="m-label" placeholder="Ex. 2 œufs, 80 g de pain complet, 1 banane">'+esc(S.form['m-label']||'')+'</textarea></label>'+
+   '<div class="grid2" style="margin-top:10px">'+['m-kcal|kcal','m-p|Protéines g','m-c|Glucides g','m-f|Lipides g'].map(x=>{const [id,l]=x.split('|');return '<label class="f">'+l+'<input id="'+id+'" inputmode="decimal" value="'+esc(S.form[id]||'')+'"></label>'}).join('')+'</div>'+
+   (IMG?'<label class="f" style="margin-top:10px">Photo de l’assiette (facultatif)<input id="mealphoto" type="file" accept="'+esc(IMG.mediaTypes.join(','))+'"></label>':'')+
+   '<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="estimate" data-busy="est" '+(SAMPLE?'':'disabled')+'>Estimer avec Claude</button><button class="btn" data-act="addMeal">Ajouter</button></div></section>';
+  h+='<section class="card"><h2>Repas du jour<small>'+d.meals.length+'</small></h2>'+(d.meals.length?d.meals.map((m,i)=>'<div class="meal"><div class="n"><b>'+esc(m.label)+'</b><span>'+Math.round(m.kcal||0)+' kcal · P '+Math.round(m.p||0)+' · G '+Math.round(m.c||0)+' · L '+Math.round(m.f||0)+' · '+esc(m.t||'')+'</span></div><button class="x" data-act="delMeal" data-i="'+i+'" aria-label="Supprimer ce repas">×</button></div>').join(''):'<div class="empty"><b>Rien de noté</b>Ajoute ton premier repas ou ton café du matin.</div>')+'</section>';
+  h+='<section class="card"><h2>Compléments</h2>'+SUPPS.map(s=>'<label class="supp"><span>'+s.n+'</span><input type="checkbox" data-act="supp" data-k="'+s.id+'" '+(d.supp&&d.supp[s.id]?'checked':'')+'></label>').join('')+
+   '<div class="row" style="margin-top:12px;justify-content:space-between"><span><b>'+(d.water||0)+'</b> ml d’eau</span><span class="row"><button class="btn ghost sm" data-act="water" data-k="250">+250</button><button class="btn ghost sm" data-act="water" data-k="500">+500</button><button class="btn ghost sm" data-act="water" data-k="-250">−250</button></span></div></section>';
+  return h;
+}
+
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const first=t.split(/\r?\n/)[0]||'';const del=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':(first.match(/\t/g)||[]).length>(first.match(/,/g)||[]).length?'\t':',';const rows=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===del){row.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(c);c='';if(row.some(x=>x!==''))rows.push(row);row=[]}else c+=ch}row.push(c);if(row.some(x=>x!==''))rows.push(row);return rows}
+function nrm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+const MOIS={janv:1,jan:1,fevr:2,fev:2,feb:2,mars:3,mar:3,avr:4,apr:4,mai:5,may:5,juin:6,jun:6,juil:7,jul:7,aout:8,aug:8,sept:9,sep:9,oct:10,nov:11,dec:12};
+function parseDate(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=v.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/);if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);m=nrm(v).match(/^(\d{1,2}) ([a-z]+) (\d{4})/);if(m&&MOIS[m[2]])return m[3]+'-'+pad(MOIS[m[2]])+'-'+pad(+m[1]);m=nrm(v).match(/^([a-z]+) (\d{1,2}) (\d{4})/);if(m&&MOIS[m[1]])return m[3]+'-'+pad(MOIS[m[1]])+'-'+pad(+m[2]);const d=new Date(v);if(!isNaN(d))return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());return null}
+function parseDur(v){v=String(v||'').trim();if(!v)return 0;if(/^\d+(\.\d+)?$/.test(v.replace(',','.')))return Math.round(parseFloat(v.replace(',','.')));const p=v.split(':').map(x=>parseFloat(x.replace(',','.')));if(p.some(isNaN))return 0;return Math.round(p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:0)}
+function parseNum(v){const n=parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));return isNaN(n)?null:n}
+function histRun(date,title,dist,dur,avg,mx,src){if(!date||!(dist>0.5)||!(dur>0))return null;const t=title||'',type=/fraction|interval|répét|repet|\d+ ?x ?\d+/i.test(t)?'interval':/course|race|compétition|competition|semi|marathon|\b10 ?km\b|blot/i.test(t)?'race':dist>=15?'long':'easy';return{id:'h'+date+'-'+Math.round(dist*100),date,title:t||'Course à pied',type,distKm:Math.round(dist*100)/100,durSec:Math.round(dur),avgHr:avg||null,maxHr:mx||null,reps:[],te:{},source:src}}
+function runsFromCSV(text){const rows=parseCSV(text);if(rows.length<2)return[];const H=rows[0].map(nrm);const find=(res,from)=>{for(const re of res){const i=H.findIndex((h,ix)=>re.test(h)&&(from==null||ix>=from));if(i>=0)return i}return -1};
+  const iT=find([/^type/]),iD=find([/^date/,/activity date/,/date de l/]),iN=find([/^titre/,/^title/,/activity name/,/nom de l/]),iK=find([/^distance/]),iU=find([/^duree/,/^time$/,/^temps$/,/temps ecoule/,/elapsed time/,/moving time/,/temps de deplacement/]),iA=find([/fc moyenne/,/avg hr/,/average heart/,/frequence cardiaque moyenne/]),iM=find([/fc max/,/max hr/,/max heart/,/frequence cardiaque max/]);
+  if(iD<0||iK<0||iU<0)return[];const out=[];
+  for(const r of rows.slice(1)){const ty=iT>=0?nrm(r[iT]):'run';if(iT>=0&&!/run|course|trail|tapis|treadmill|jogging/.test(ty))continue;let dist=parseNum(r[iK]);if(dist==null)continue;if(dist>200)dist/=1000;const x=histRun(parseDate(r[iD]),iN>=0?r[iN]:'',dist,parseDur(r[iU]),iA>=0?parseNum(r[iA]):null,iM>=0?parseNum(r[iM]):null,'import');if(x)out.push(x)}
+  return out}
+function runsFromXML(text,name){const d=new DOMParser().parseFromString(text,'application/xml');if(d.querySelector('parsererror'))return[];const q=(el,tag)=>Array.from(el.getElementsByTagName('*')).filter(e=>e.localName===tag);
+  if(q(d,'TrainingCenterDatabase').length||q(d,'Lap').length){const laps=q(d,'Lap');let dist=0,dur=0,hs=0,hn=0,mx=0;laps.forEach(l=>{const g=t=>{const e=q(l,t)[0];return e?parseFloat(e.textContent):0};dist+=g('DistanceMeters');dur+=g('TotalTimeSeconds')});q(d,'HeartRateBpm').forEach(e=>{const v=parseFloat(e.textContent);if(v>0){hs+=v;hn++;if(v>mx)mx=v}});const id=q(d,'Id')[0];const x=histRun(parseDate(id?id.textContent:''),name,dist/1000,dur,hn?Math.round(hs/hn):null,mx||null,'import');return x?[x]:[]}
+  const pts=q(d,'trkpt');if(pts.length<2)return[];let dist=0,prev=null,t0=null,t1=null,hs=0,hn=0,mx=0;pts.forEach(pt=>{const la=parseFloat(pt.getAttribute('lat')),lo=parseFloat(pt.getAttribute('lon'));if(prev){const R=6371,dl=(la-prev[0])*Math.PI/180,dn=(lo-prev[1])*Math.PI/180,a=Math.sin(dl/2)**2+Math.cos(prev[0]*Math.PI/180)*Math.cos(la*Math.PI/180)*Math.sin(dn/2)**2;dist+=2*R*Math.asin(Math.sqrt(a))}prev=[la,lo];const te=q(pt,'time')[0];if(te){const t=Date.parse(te.textContent);if(!isNaN(t)){if(t0==null)t0=t;t1=t}}const h=q(pt,'hr')[0];if(h){const v=parseFloat(h.textContent);if(v>0){hs+=v;hn++;if(v>mx)mx=v}}});
+  const nm=q(d,'name')[0],tm=q(d,'time')[0];const x=histRun(parseDate(tm?tm.textContent:''),(nm&&nm.textContent)||name,dist,t0!=null?(t1-t0)/1000:0,hn?Math.round(hs/hn):null,mx||null,'import');return x?[x]:[]}
+async function importFiles(files){let all=[],bad=[];for(const f of files){try{const t=await f.text();const n=f.name.replace(/\.[^.]+$/,'');const e=f.name.toLowerCase();let r=[];if(e.endsWith('.csv')||e.endsWith('.txt'))r=runsFromCSV(t);else if(e.endsWith('.gpx')||e.endsWith('.tcx')||e.endsWith('.xml'))r=runsFromXML(t,n);else{bad.push(f.name);continue}if(!r.length)bad.push(f.name);all=all.concat(r)}catch(er){bad.push(f.name)}}
+  const have=new Set(S.runs.map(r=>r.id)),seen=S.runs.map(r=>r.date+'|'+r.distKm);const fresh=[];all.forEach(r=>{if(have.has(r.id)||S.runs.some(x=>x.date===r.date&&Math.abs((x.distKm||0)-r.distKm)<0.3)||fresh.some(x=>x.id===r.id))return;fresh.push(r)});
+  let ok=0;for(let i=0;i<fresh.length;i+=15){const res=await Promise.all(fresh.slice(i,i+15).map(r=>saveRun(r)));ok+=res.filter(Boolean).length}
+  return{found:all.length,added:ok,skipped:all.length-fresh.length,bad}}
+function histCard(){const o=S.histOut;return '<section class="card"><h2>Importer mon historique<small>fichiers de courses</small></h2><p class="muted" style="margin:0 0 10px">Ajoute l’export de tes activités Garmin Connect ou Strava (fichier .csv), ou des courses une par une (.gpx, .tcx). Les doublons sont ignorés.</p><label class="f">Fichiers<input id="histfile" type="file" accept=".csv,.gpx,.tcx,.xml,.txt,text/csv" multiple></label><div class="row" style="margin-top:12px"><button class="btn" data-act="hist" data-busy="hist">Importer</button></div>'+(o?'<p style="margin:10px 0 0"><span class="pill '+(o.added?'good':'warn')+'">'+o.added+' ajoutée'+(o.added>1?'s':'')+'</span> '+(o.skipped?o.skipped+' déjà présente'+(o.skipped>1?'s':'')+' · ':'')+(o.bad.length?'non lu : '+esc(o.bad.join(', ')):'')+'</p>':'')+'<details style="margin-top:10px"><summary class="muted">Où trouver ces fichiers ?</summary><p class="muted" style="margin:8px 0 0">Garmin Connect (sur ordinateur) : Activités, Toutes les activités, puis Exporter en CSV. Strava (sur ordinateur) : Réglages, Mon compte, Télécharger ou supprimer mon compte, puis le fichier activities.csv de l’archive.</p></details></section>'}
+function accountCard(){
+  const A=window.BLAUTH;
+  if(!A||!A.configured)return '<section class="card"><h2>Compte<small>mode local</small></h2><p class="muted" style="margin:0">Tes données sont enregistrées dans ce navigateur. Les comptes avec identifiant et mot de passe arrivent bientôt.</p></section>';
+  const u=A.user();
+  return '<section class="card"><h2>Compte<small>'+(u?esc(u.email):'invité')+'</small></h2>'+(u?'<p class="muted" style="margin:0 0 10px">Tes données sont enregistrées sur ton compte et suivent ta connexion sur tous tes appareils.</p><div class="row"><button class="btn ghost" data-act="logout">Se déconnecter</button></div>':'<p class="muted" style="margin:0 0 10px">Tes données restent dans ce navigateur. Connecte-toi pour les retrouver partout.</p><button class="btn" data-act="gologin">Se connecter ou créer un compte</button>')+(u||!window.BLLOCK?'':'')+lockRow()+'</section>';
+}
+function lockRow(){
+  if(!window.BLLOCK)return '';
+  const on=BLLOCK.enabled();
+  return '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2B2672)"><p style="margin:0 0 8px"><b>Face ID</b> <span class="pill '+(on?'good':'')+'">'+(on?'activé':'désactivé')+'</span></p><p class="muted" style="margin:0 0 10px">Verrouille l’application sur cet appareil : Face ID ou Touch ID est demandé à chaque ouverture. Ta connexion reste gardée 30 jours.</p><button class="btn ghost" data-act="'+(on?'faceoff':'faceon')+'">'+(on?'Désactiver Face ID':'Activer Face ID')+'</button></div>';
+}
+function keysCard(){
+  const c=(window.BLCFG&&BLCFG.get())||{},p=c.provider||'anthropic';
+  return '<section class="card"><h2>Clés<small>coach et parcours</small></h2><p class="muted" style="margin:0 0 10px">Les clés restent dans ce navigateur, sur cet appareil. Elles servent à appeler le coach IA et le calcul des parcours.</p><div class="grid2">'+
+   '<label class="f" style="grid-column:1/-1">Coach IA<select id="k-prov"><option value="anthropic"'+(p==='anthropic'?' selected':'')+'>Claude (Anthropic)</option><option value="openai"'+(p==='openai'?' selected':'')+'>ChatGPT (OpenAI)</option></select></label>'+
+   '<label class="f" style="grid-column:1/-1">Clé IA '+(c.aiKey?'(enregistrée)':'(manquante)')+'<input id="k-ai" type="password" autocomplete="off" placeholder="'+(c.aiKey?'Laisser vide pour la garder':'Colle ta clé ici')+'"></label>'+
+   '<label class="f" style="grid-column:1/-1">Clé OpenRouteService '+(c.orsKey?'(enregistrée)':'(manquante)')+'<input id="k-ors" type="password" autocomplete="off" placeholder="'+(c.orsKey?'Laisser vide pour la garder':'Colle ta clé ici')+'"></label></div>'+
+   '<div class="row" style="margin-top:12px"><button class="btn" data-act="savekeys">Enregistrer les clés</button></div>'+
+   '<p class="muted" style="margin:10px 0 0">Obtenir une clé : <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude</a> · <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://account.heigit.org/manage/key" target="_blank" rel="noopener">OpenRouteService</a>. Sans clé IA, tout marche sauf le coach et la lecture des captures.</p></section>';
+}
+function backupCard(){return '<section class="card"><h2>Sauvegarde<small>tes données</small></h2><p class="muted" style="margin:0 0 10px">Télécharge une copie de toutes tes séances et de ton profil, ou recharge une sauvegarde.</p><div class="row"><button class="btn ghost" data-act="bkexp">Télécharger ma sauvegarde</button></div><label class="f" style="margin-top:12px">Recharger une sauvegarde (.json)<input id="bkfile" type="file" accept=".json,application/json"></label><div class="row" style="margin-top:10px"><button class="btn ghost" data-act="bkimp">Importer</button></div></section>'}
+function vMore(){
+  const p=S.profile;
+  return histCard()+''+accountCard()+keysCard()+backupCard()+
+  '<section class="card"><h2>Profil et objectifs</h2><div class="grid2">'+
+  setf('p-low','Objectif 10 km, de (m:ss)',fmtT(p.goalLow))+setf('p-high','à (m:ss)',fmtT(p.goalHigh))+setf('p-date','Date de ta course','',p.raceDate,'date')+setf('p-hr','FC max (bpm)',p.hrMax)+setf('p-km','Kilomètres par semaine',p.weeklyKm)+setf('p-kcal','Cible énergie (kcal)',p.kcal)+setf('p-prot','Cible protéines (g)',p.prot)+'</div>'+
+  '<label class="f" style="margin-top:10px">Notes pour le coach<textarea id="p-notes" placeholder="Blessures passées, contraintes, préférences">'+esc(p.notes||'')+'</textarea></label><div class="row" style="margin-top:12px"><button class="btn" data-act="saveProfile">Enregistrer</button></div></section>'+
+  '';
+}
+function setf(id,l,v,v2,type){return '<label class="f">'+l+'<input id="'+id+'" type="'+(type||'text')+'" value="'+esc(type==='date'?v2:v)+'" '+(type==='date'?'':'inputmode="'+(id==='p-low'||id==='p-high'?'text':'numeric')+'"')+'></label>'}
+
+/* ---------- boucle de rendu ---------- */
+let pending=false;
+function typing(){const a=document.activeElement;return a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='range'&&a.type!=='file'}
+function render(force){
+  if(!force&&typing()){pending=true;return}
+  pending=false;
+  const y=window.scrollY;
+  $('#topin').innerHTML=topHTML();
+  $('#view').innerHTML={coach:vCoach,seances:()=>accord(vRuns()),objectif:()=>accord(vGoal()),nutrition:()=>accord(vFood()),plus:()=>accord(vMore())}[S.tab]();
+  renderNav();
+  try{paintMap()}catch(e){}
+  if(force!=='keep')window.scrollTo(0,y);
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing())render()},120));
+function go(t){if(S.tab!==t)S.openK={};S.tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render(true);window.scrollTo(0,0)}
+
+/* ---------- événements ---------- */
+document.addEventListener('input',e=>{
+  const t=e.target;if(!t.id)return;
+  if(t.id==='weeks'){S.pred.weeks=+t.value;S.pred.touched=true;$('#wk').textContent=t.value;clearTimeout(input.t);input.t=setTimeout(()=>render(true),120);return}
+  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-terrain','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
+  if(t.id==='w-hrv'||t.id==='w-rhr'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));d.whoop=d.whoop||{};if(isNaN(v)||v===null)delete d.whoop[t.id==='w-hrv'?'hrv':'rhr'];else d.whoop[t.id==='w-hrv'?'hrv':'rhr']=v;saveDay(S.date);return}
+  if(t.id==='w-rec'||t.id==='w-sleep'||t.id==='w-weight'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));if(t.id==='w-rec')d.recovery=isNaN(v)?null:v;if(t.id==='w-sleep')d.sleepH=isNaN(v)?null:v;if(t.id==='w-weight')d.weight=isNaN(v)?null:v;saveDay(S.date)}
+});
+function input(){}
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='ref'){S.pred.ref=t.value;render(true)}
+  else if(t.id==='course'){S.pred.course=t.value;render(true)}
+  else if(t.id==='shots'){S.imp.urls.forEach(u=>URL.revokeObjectURL(u));S.imp.files=[...t.files].slice(0,IMG?IMG.maxCount:4);S.imp.urls=S.imp.files.map(f=>URL.createObjectURL(f));S.imp.status=S.imp.files.length+' capture(s) prête(s).';render(true)}
+  else if(t.dataset.act==='slot'){S.profile.planDone={...(S.profile.planDone||{}),[t.dataset.key]:t.checked};saveProfile();render(true)}
+  else if(t.dataset.act==='supp'){const d=getDay(S.date);d.supp=d.supp||{};d.supp[t.dataset.k]=t.checked;saveDay(S.date)}
+  else if(t.dataset.act==='meal'){const d=getDay(S.date);d.meals=d.meals||[];const i=d.meals.findIndex(m=>m.tag===t.dataset.id);if(t.checked&&i<0){const n=new Date();d.meals.push({tag:t.dataset.id,label:t.dataset.l,kcal:+t.dataset.k,p:+t.dataset.p,c:+t.dataset.c,f:+t.dataset.f,t:pad(n.getHours())+':'+pad(n.getMinutes())})}else if(!t.checked&&i>=0)d.meals.splice(i,1);saveDay(S.date);render(true)}
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.type==='checkbox')return;
+  const a=b.dataset.act;
+  if(a==='tab')return go(b.dataset.k);
+  if(a==='sel'){S.sel=b.dataset.id;S.confirmDel=null;render(true);return}
+  if(a==='scn'){S.pred.scn=b.dataset.k;return render(true)}
+  if(a==='spw'){S.pred.spw=+b.dataset.k;return render(true)}
+  if(a==='day'){const d=dt(S.date);d.setDate(d.getDate()+(+b.dataset.k));const n=iso(d);if(n<=todayISO()){S.date=n;S.out.food='';render(true)}return}
+  if(a==='preset'){S.form['m-label']=b.dataset.n;render(true);const el=$('#m-label');if(el)el.focus();return}
+  if(a==='mug'){const d=getDay(S.date);d[b.dataset.k]=Math.max(0,(d[b.dataset.k]||0)+(+b.dataset.d));saveDay(S.date);render(true);return}
+  if(a==='sleep'){const d=getDay(S.date);d.sleepH=Math.min(14,Math.max(0,Math.round(((d.sleepH==null?7:d.sleepH)+(+b.dataset.k))*2)/2));saveDay(S.date);render(true);return}
+  if(a==='water'){const d=getDay(S.date);d.water=Math.max(0,(d.water||0)+(+b.dataset.k));saveDay(S.date);render(true);return}
+  if(a==='delMeal'){const d=getDay(S.date);d.meals.splice(+b.dataset.i,1);saveDay(S.date);render(true);return}
+  if(a==='addMeal'){
+    const label=(S.form['m-label']||'').trim();if(!label){toast('Décris ce que tu as mangé');return}
+    const n=k=>{const v=parseFloat(String(S.form[k]||'').replace(',','.'));return isNaN(v)?0:v};
+    const now=new Date();const d=getDay(S.date);
+    d.meals.push({label,kcal:n('m-kcal'),p:n('m-p'),c:n('m-c'),f:n('m-f'),t:pad(now.getHours())+':'+pad(now.getMinutes())});
+    ['m-label','m-kcal','m-p','m-c','m-f'].forEach(k=>S.form[k]='');saveDay(S.date);render(true);toast('Repas ajouté');return}
+  if(a==='dictate'){if(!DICT)return;if(S.dict){DICT.stop();S.dict=false;render(true)}else{try{await DICT.start();S.dict=true;render(true)}catch(er){toast('Micro indisponible, utilise celui du clavier')}}return}
+  if(a==='logout'){try{BLAUTH.signOut();localStorage.removeItem('bl.guest')}catch(e){}location.reload();return}
+  if(a==='faceon'){if(!(await BLLOCK.available())){toast('Face ID indisponible sur cet appareil ou ce navigateur');return}try{const u=BLAUTH.user();await BLLOCK.enable(u&&u.email);toast('Face ID activé');render(true)}catch(er){toast('Activation annulée')}return}
+  if(a==='faceoff'){BLLOCK.disable();toast('Face ID désactivé');render(true);return}
+  if(a==='gologin'){try{localStorage.removeItem('bl.guest')}catch(e){}location.reload();return}
+  if(a==='savekeys'){const o={provider:$('#k-prov').value},ai=$('#k-ai').value.trim(),or=$('#k-ors').value.trim();if(ai)o.aiKey=ai;if(or)o.orsKey=or;BLCFG.set(o);toast('Clés enregistrées');render(true);return}
+  if(a==='bkexp'){if(DL){try{await DL.save({filename:'Sauvegarde Bitum Leader '+todayISO()+'.json',data:BLDB.export()});toast('Sauvegarde téléchargée')}catch(e){toast('Téléchargement impossible')}}return}
+  if(a==='bkimp'){const f=$('#bkfile')&&$('#bkfile').files[0];if(!f){toast('Choisis un fichier d’abord');return}try{const r=BLDB.import(await f.text(),false);toast('Importé : '+r);setTimeout(()=>location.reload(),1200)}catch(e){toast('Fichier non reconnu')}return}
+  if(a==='rloc'){if(!navigator.geolocation){toast('Position indisponible');return}navigator.geolocation.getCurrentPosition(p=>{S.form['rt-start']=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);render(true)},()=>toast('Position refusée'));return}
+  if(a==='route'){
+    setBusy('route',true);
+    try{await planRoute();render(true);toast(S.rprops.length+' proposition'+(S.rprops.length>1?'s':'')+' prête'+(S.rprops.length>1?'s':''))}
+    catch(er){toast(er&&er.user?er.message:'Calcul impossible, réessaie')}
+    finally{setBusy('route',false)}
+    return}
+  if(a==='rpick'){const k=+b.dataset.i;if(S.rprops&&S.rprops[k]){S.ri=k;S.route=S.rprops[k];render(true)}return}
+  if(a==='gpx'){
+    const r=S.route;if(!r)return;const fn=('Parcours '+fmtKm(r.dist)+' km '+(r.start||'').split(',')[0]).replace(/[^A-Za-z0-9À-ÿ .-]/g,' ').replace(/\s+/g,' ').trim().slice(0,60)+'.gpx';
+    if(DL){try{await DL.save({filename:fn,data:gpxOf(r)});toast('Fichier enregistré')}catch(er){toast('Téléchargement impossible')}}
+    return}
+  if(a==='rsave'){
+    const r=S.route;if(!r||!DB)return;const id='p'+Date.now(),keep={...r,co:r.co.filter((_,i)=>i%2===0||i===r.co.length-1),id,date:S.form['rt-date']||'',savedAt:Date.now()};
+    try{await DB.doc('routes/'+id).set(keep);toast(keep.date?'Parcours programmé':'Parcours enregistré')}catch(er){toast('Enregistrement impossible')}return}
+  if(a==='rload'){const x=(S.routes||[]).find(y=>y.id===b.dataset.id);if(x){S.route=x;S.rprops=[x];S.ri=0;render(true)}return}
+  if(a==='rdel'){try{await DB.doc('routes/'+b.dataset.id).delete()}catch(er){toast('Suppression impossible')}return}
+  if(a==='hist'){const fs=$('#histfile')&&$('#histfile').files;if(!fs||!fs.length){toast('Choisis un fichier d’abord');return}setBusy('hist',true);toast('Import en cours…');try{S.histOut=await importFiles(Array.from(fs));render(true);toast(S.histOut.added+' course'+(S.histOut.added>1?'s':'')+' ajoutée'+(S.histOut.added>1?'s':''))}catch(er){toast('Import impossible')}finally{setBusy('hist',false)}return}
+  if(a==='voice'){
+    const txt=(S.form.voice||'').trim();if(!txt){toast('Dicte ou écris d’abord');return}
+    if(!SAMPLE){toast('Coach indisponible ici');return}
+    setBusy('voice',true);toast('Le coach range ça…');
+    try{
+      const r=await SAMPLE.json('Tu aides Charles (coureur, 62 kg) à noter sa journée. Dans son message, relève ce qu’il a mangé ou bu, estime les apports, et relève ses chiffres Whoop. Réponds uniquement par un objet JSON {"meals":[{"label":string,"kcal":number,"p":number,"c":number,"f":number}],"water_ml":number ou null,"whoop":{"recovery":number ou null,"sleepH":number ou null,"hrv":number ou null,"rhr":number ou null,"strain":number ou null}}. meals est vide s’il n’a rien mangé. sleepH en heures décimales (7 h 10 donne 7.17). p, c, f en grammes. Message : '+txt,{modelTier:'default'});
+      const d=getDay(S.date);d.meals=d.meals||[];const n=new Date(),tt=pad(n.getHours())+':'+pad(n.getMinutes());let nm=0;
+      (r.meals||[]).forEach(m=>{if(m&&m.label){d.meals.push({label:String(m.label),kcal:Math.round(+m.kcal||0),p:Math.round(+m.p||0),c:Math.round(+m.c||0),f:Math.round(+m.f||0),t:tt});nm++}});
+      if(r.water_ml>0)d.water=(d.water||0)+Math.round(r.water_ml);
+      const w=r.whoop||{};if(w.recovery!=null)d.recovery=w.recovery;if(w.sleepH!=null)d.sleepH=w.sleepH;
+      const ex={};['hrv','rhr','strain'].forEach(k=>{if(w[k]!=null)ex[k]=w[k]});d.whoop={...(d.whoop||{}),...ex};
+      S.form.voice='';saveDay(S.date);render(true);toast(nm+' repas ajouté'+(nm>1?'s':'')+(Object.keys(w).some(k=>w[k]!=null)?', Whoop noté':''));
+    }catch(er){toast(errMsg(er)||'Annulé')}finally{setBusy('voice',false)}
+    return}
+  if(a==='estimate'){
+    const label=(S.form['m-label']||'').trim();const f=$('#mealphoto')&&$('#mealphoto').files[0];
+    if(!label&&!f){toast('Décris le repas ou ajoute une photo');return}
+    setBusy('est',true);toast('Le coach estime…');
+    try{
+      const r=await SAMPLE.json('Estime les apports nutritionnels de ce repas pour un coureur de 62 kg. Réponds uniquement par un objet JSON {"label":string,"kcal":number,"p":number,"c":number,"f":number} (protéines, glucides, lipides en grammes, label court en français). Description : '+(label||'voir la photo'),f?{images:f,modelTier:'default'}:{modelTier:'default'});
+      if(r&&r.kcal!=null){S.form['m-label']=r.label||label;S.form['m-kcal']=Math.round(r.kcal);S.form['m-p']=Math.round(r.p||0);S.form['m-c']=Math.round(r.c||0);S.form['m-f']=Math.round(r.f||0);render(true);toast('Estimation prête, vérifie puis ajoute')}
+    }catch(er){toast(errMsg(er)||'Annulé')}finally{setBusy('est',false)}
+    return}
+  if(a==='foodAI'){
+    const d=getDay(S.date);
+    runAI('food',COACH+'\nAnalyse la journée de nutrition de Charles (tableau ci-dessous) au regard de son entraînement et de sa récupération. Donne : 1) un verdict en une phrase, 2) deux points forts, 3) deux ajustements précis (aliments, quantités, horaires) pour demain, 4) un mot sur hydratation et compléments. Maximum 160 mots.\nDonnées : '+ctx()+'\nJournée analysée : '+JSON.stringify(d));return}
+  if(a==='analyze'){
+    const r=S.runs.find(x=>x.id===b.dataset.id);if(!r)return;
+    runAI('an-'+r.id,COACH+'\nCommence par un verdict en un mot (Bon, Moyen ou Pas bon), puis juge séparément l’aérobie, la VMA et le cardio (FC), ce qui doit changer (allure, FC, répartition), comparaison avec ses séances précédentes si pertinent, et la prochaine séance clé avec allures chiffrées. Maximum 190 mots.\nSéance : '+JSON.stringify(r)+'\nContexte : '+ctx());return}
+  if(a==='plan'){
+    const g=diagnose();
+    const txt=await runAI('plan',COACH+'\nTu décides à la place de Charles. Réajuste son plan jusqu’à sa course ('+(S.profile.raceName||'course cible')+', '+(S.profile.raceDate||'date à fixer')+') d’après ses dernières séances : choisis toi-même entre fractionné long, court ou alterné (rapide puis moyen), avec des allures chiffrées en min/km. Format : une ligne par jour pour les 7 prochains jours (ex. « Mar 22 : 5 × 1000 m à 3:50, récup 1’30 »), puis une ligne par semaine jusqu’à la course. Aucune description ni analyse : seulement les consignes et, au maximum, une phrase « Pourquoi » par semaine. Point de départ proposé : '+JSON.stringify({focus:g.focus,allureCourse:g.rp?fmtT(g.rp):null,qualite:dirs(g)})+'\nDonnées : '+ctx(),{cache:false});
+    if(txt){S.profile.coachPlan=txt;S.profile.planAt=todayISO();S.profile.planRun=(S.runs[S.runs.length-1]||{}).id||'';await saveProfile();render(true)}
+    return}
+  if(a==='raceAI'){
+    const name=($('#race-name').value||'').trim(),date=$('#race-date').value;
+    if(!name){toast('Indique le nom de la course');return}
+    S.form['race-name']=name;S.form['race-date']=date;
+    const base=baseVdot(),v=base?project(base,S.pred.scn,S.pred.weeks,S.pred.spw):null;
+    const wk=date?Math.max(0,Math.ceil((dt(date)-new Date())/6048e5)):S.pred.weeks;
+    const pr=v?'Prévision de départ (scénario '+SCN[S.pred.scn].n+', '+wk+' semaines) : 10 km en '+fmtT(predTime(v,10000,S.pred.course))+', 20 km en '+fmtT(predTime(v,20000,S.pred.course))+', VDOT '+v.toFixed(1)+'.':'';
+    const txt=await runAI('race',COACH+'\nCharles va courir : '+name+(date?' le '+date:'')+'. Recherche le parcours officiel et réel de cette course. Réponds en texte brut avec ces rubriques : PARCOURS (distance, dénivelé positif et négatif, profil par tronçons, revêtement, virages, départ et arrivée, vent et météo habituelle à cette date), DIFFICULTÉS, TEMPS VISÉ ajusté au parcours et à sa forme, PLAN D’ALLURE par tronçon en min/km, SEMAINES RESTANTES (3 priorités d’entraînement dont une séance spécifique au profil du parcours), VEILLE ET JOUR J (échauffement, nutrition, hydratation, compléments). Maximum 380 mots, chiffres précis, cite ce qui est introuvable.\n'+pr+'\nDonnées : '+ctx(),WEB?{webSearch:true}:{});
+    if(txt){S.profile.raceName=name;S.profile.raceDate=date||S.profile.raceDate;S.profile.raceCourse=txt;await saveProfile()}
+    return}
+  if(a==='quick'){S.form.chatq=b.dataset.q;return sendChat()}
+  if(a==='chat')return sendChat();
+  if(a==='manual'){S.imp.draft={date:todayISO(),title:'',type:'easy',distKm:'',durSec:0,reps:[]};render(true);return}
+  if(a==='cancelDraft'){S.imp.draft=null;render(true);return}
+  if(a==='extract')return extract();
+  if(a==='saveDraft')return saveDraft();
+  if(a==='delask'){S.confirmDel=b.dataset.id;render(true);return}
+  if(a==='delno'){S.confirmDel=null;render(true);return}
+  if(a==='del'){try{await DB.doc('runs/'+b.dataset.id).delete();S.confirmDel=null;S.sel=null;toast('Séance supprimée')}catch(er){toast('Suppression impossible')}return}
+  if(a==='saveProfile'){
+    const p=S.profile,g=id=>$('#'+id).value;
+    const lo=parseT(g('p-low')),hi=parseT(g('p-high'));
+    if(!isNaN(lo)&&!isNaN(hi)&&lo<=hi){p.goalLow=lo;p.goalHigh=hi}else{toast('Objectif : indique deux temps valides, le plus rapide en premier');return}
+    p.raceDate=g('p-date');p.hrMax=+g('p-hr')||p.hrMax;p.weeklyKm=+g('p-km')||p.weeklyKm;p.kcal=+g('p-kcal')||p.kcal;p.prot=+g('p-prot')||p.prot;p.notes=g('p-notes');
+    S.pred.touched=false;initWeeks();await saveProfile();toast('Réglages enregistrés');render(true);return}
+  if(a==='copy'){try{await navigator.clipboard.writeText(b.dataset.t);toast('Phrase copiée')}catch(er){toast('Sélectionne et copie la phrase à la main')}return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chatq'){e.preventDefault();sendChat()}});
+
+async function sendChat(){
+  const q=(S.form.chatq||'').trim();if(!q||!SAMPLE||S.busy.chat)return;
+  S.chat.push({role:'user',content:q});S.form.chatq='';render(true);
+  const turns=[{role:'user',content:COACH+'\nDonnées de Charles : '+ctx()},...S.chat.slice(-8)];
+  if(turns[1]&&turns[1].role==='user'&&turns.length>1){/* consecutive user turns are merged by the platform */}
+  const raceTalk=WEB&&/(course|semi|marathon|10 ?km|20 ?km|trail|dossard|foulées|corrida|je vais (faire|courir)|je m’inscris|je m'inscris)/i.test(q);
+  const text=await runAI('chat',turns,raceTalk?{cache:false,webSearch:true}:{cache:false});
+  if(text){S.chat.push({role:'assistant',content:text});S.out.chat='';}
+  render(true);
+}
+async function extract(){
+  if(!SAMPLE||!S.imp.files.length)return;
+  setBusy('extract',true);S.imp.status='Le coach lit tes captures…';render(true);
+  const prompt='Ces captures viennent d’une montre ou d’une app de course (Garmin, Whoop, Strava). Extrais la séance et réponds uniquement par un objet JSON : {"date":"AAAA-MM-JJ","title":string,"type":"interval|race|chrono|easy|long","distKm":number,"durSec":number,"avgHr":number|null,"maxHr":number|null,"te":{"aer":number|null,"ana":number|null},"reps":[{"distM":number,"sec":number}],"comment":string}. "reps" ne contient que les répétitions rapides d’un fractionné (pas l’échauffement, la récupération ni le retour au calme). durSec et sec sont en secondes. Si la date n’est pas visible, utilise '+todayISO()+'. Contexte donné par l’utilisateur : '+(S.form.impctx||'aucun')+'.';
+  try{
+    const r=await SAMPLE.json(prompt,{images:S.imp.files,modelTier:'default'});
+    S.imp.draft={date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:todayISO(),title:r.title||'',type:['interval','race','chrono','easy','long'].includes(r.type)?r.type:'easy',distKm:r.distKm||'',durSec:r.durSec||0,avgHr:r.avgHr,maxHr:r.maxHr,te:r.te||{},reps:Array.isArray(r.reps)?r.reps.filter(x=>x&&x.distM>0&&x.sec>0):[],comment:r.comment||''};
+    S.imp.status='Lecture terminée. Vérifie les valeurs ci-dessous.';
+  }catch(er){S.imp.status=errMsg(er)||'Annulé.'}
+  setBusy('extract',false);render(true);
+}
+async function saveDraft(){
+  const g=id=>$('#'+id).value.trim(),d=S.imp.draft;
+  const km=parseFloat(g('d-km').replace(',','.')),dur=parseT(g('d-dur'));
+  if(!g('d-date')||isNaN(km)||isNaN(dur)||dur<=0){toast('Renseigne la date, la distance et la durée');return}
+  const reps=g('d-reps').split(',').map(s=>s.trim()).filter(Boolean).map(s=>{const [a,b]=s.split('@');return{distM:parseFloat(a),sec:parseT(b)}}).filter(x=>x.distM>0&&x.sec>0);
+  const te=g('d-te').split('/').map(s=>parseFloat(s.replace(',','.')));
+  const r={id:'r'+g('d-date')+'-'+Date.now().toString(36),date:g('d-date'),title:g('d-title')||'Séance',type:$('#d-type').value,distKm:km,durSec:dur,avgHr:parseInt(g('d-hr'))||null,maxHr:parseInt(g('d-hrmax'))||null,te:{aer:isNaN(te[0])?null:te[0],ana:isNaN(te[1])?null:te[1]},reps,comment:d.comment||'',source:'import'};
+  if(await saveRun(r)){S.imp={files:[],urls:[],draft:null,status:'Séance enregistrée.'};S.sel=r.id;S.form.impctx='';toast(SAMPLE?'Séance enregistrée. Le coach réajuste ton plan.':'Séance enregistrée');go('coach');if(SAMPLE)setTimeout(()=>{const b=document.querySelector('[data-act="plan"]');if(b&&!b.disabled)b.click()},700)}
+}
+
+/* ---------- démarrage ---------- */
+(async()=>{
+  const h=(location.hash||'').slice(1);if(TABS.some(t=>t[0]===h))S.tab=h;
+  render(true);
+  try{DB=await (window.claude&&window.claude.use('db'))}catch(e){DB=null}
+  try{DL=await (window.claude&&window.claude.use('downloads'))}catch(e){DL=null}
+  try{DICT=await (window.claude&&window.claude.use('dictation'));if(DICT){DICT.onFinal(({text})=>{S.form.voice=((S.form.voice||'')+' '+text).trim();const el=$('#voice');if(el)el.value=S.form.voice});DICT.onState(({state})=>{if(state==='idle'&&S.dict){S.dict=false;render(true)}})}}catch(e){DICT=null}
+  try{SAMPLE=await (window.claude&&window.claude.use('sample'));if(SAMPLE){const l=await SAMPLE.limits().catch(()=>null);IMG=l&&l.images?l.images:null;WEB=!!(l&&l.webSearch)}}catch(e){SAMPLE=null}
+  if(!DB){S.loaded={runs:true,days:true,profile:true};render(true);return}
+  const timer=setTimeout(()=>{S.slow=true;render()},10000);
+  const fail=e=>{clearTimeout(timer);S.err=e&&e.code;S.loaded={runs:true,days:true,profile:true};render()};
+  DB.collection('runs').onSnapshot(s=>{clearTimeout(timer);S.runs=s.docs.map(d=>({id:d.id,...d.data()})).sort(byDate);S.loaded.runs=true;initWeeks();render()},fail);
+  DB.collection('days').orderBy('date','desc').limit(120).onSnapshot(s=>{s.docs.forEach(d=>{if(!dirty[d.id])S.days[d.id]={...d.data(),meals:d.data().meals||[],supp:d.data().supp||{}}});S.loaded.days=true;render()},fail);
+  DB.collection('routes').onSnapshot(q=>{S.routes=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.date||'9999')<(b.date||'9999')?-1:1);render()},()=>{});
+  DB.doc('profile/main').onSnapshot(s=>{S.profile={...DEF,...(s.exists?s.data():{})};S.loaded.profile=true;if(!S.profile.prepStart&&!s.metadata.fromCache){S.profile.prepStart=todayISO();saveProfile()}initWeeks();render()},fail);
+})();
+</script>
+
+</body></html>

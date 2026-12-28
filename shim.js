@@ -8,6 +8,8 @@
   const SU={url:(window.BL_SUPA_URL||'').replace(/\/$/,''),key:window.BL_SUPA_KEY||''};
   const configured=!!(SU.url&&SU.key);
   let sess=null;try{sess=JSON.parse(LS.get('bl.sess')||'null')}catch(e){}
+  const DAY=86400000;
+  if(sess){if(sess.until&&sess.until<Date.now()){sess=null;try{localStorage.removeItem('bl.sess')}catch(e){}}else if(sess.keep){sess.until=Date.now()+30*DAY;LS.set('bl.sess',JSON.stringify(sess))}}
   const saveSess=x=>{sess=x;if(x)LS.set('bl.sess',JSON.stringify(x));else{try{localStorage.removeItem('bl.sess')}catch(e){}}};
   async function gotrue(path,body,tok){
     const r=await fetch(SU.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:SU.key,'content-type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify(body||{})});
@@ -15,13 +17,28 @@
   const mkSess=j=>({access:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user&&j.user.id,email:j.user&&j.user.email}});
   async function token(){
     if(!sess)return null;
-    if(sess.exp-60<Date.now()/1000){try{const j=await gotrue('token?grant_type=refresh_token',{refresh_token:sess.refresh});saveSess(mkSess(j))}catch(e){if(e.status===400||e.status===401){saveSess(null);return null}}}
+    if(sess.exp-60<Date.now()/1000){try{const j=await gotrue('token?grant_type=refresh_token',{refresh_token:sess.refresh});{const n=mkSess(j);n.keep=sess.keep;n.until=sess.until;saveSess(n)}}catch(e){if(e.status===400||e.status===401){saveSess(null);return null}}}
     return sess&&sess.access}
   window.BLAUTH={configured,user:()=>sess&&sess.user,
-    async signIn(email,pw){const j=await gotrue('token?grant_type=password',{email,password:pw});saveSess(mkSess(j))},
-    async signUp(email,pw){const j=await gotrue('signup',{email,password:pw});if(j.access_token){saveSess(mkSess(j));return {ok:true}}return {ok:false,confirm:true}},
+    async signIn(email,pw,keep){const j=await gotrue('token?grant_type=password',{email,password:pw});const n=mkSess(j);n.keep=keep!==false;n.until=Date.now()+(n.keep?30:1)*DAY;saveSess(n)},
+    async signUp(email,pw,keep){const j=await gotrue('signup',{email,password:pw});if(j.access_token){const n=mkSess(j);n.keep=keep!==false;n.until=Date.now()+(n.keep?30:1)*DAY;saveSess(n);return {ok:true}}return {ok:false,confirm:true}},
     async reset(email){await gotrue('recover',{email})},
-    signOut(){saveSess(null)}};
+    signOut(){saveSess(null);try{localStorage.removeItem('bl.lock')}catch(e){}}};
+
+  /* ---- Verrouillage Face ID / Touch ID (WebAuthn, sur cet appareil) ---- */
+  const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+  const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+  window.BLLOCK={
+    enabled:()=>!!LS.get('bl.lock'),
+    async available(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}},
+    async enable(name){
+      const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Bitum Leader',id:location.hostname},user:{id:rnd(16),name:name||'moi',displayName:name||'Bitum Leader'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000}});
+      LS.set('bl.lock',b64(c.rawId))},
+    disable(){try{localStorage.removeItem('bl.lock')}catch(e){}},
+    async unlock(){
+      const id=LS.get('bl.lock');if(!id)return true;
+      await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(id)}],userVerification:'required',rpId:location.hostname,timeout:60000}});
+      return true}};
   async function rest(path,opt){
     const t=await token();if(!t)throw new Error('offline-session');
     const r=await fetch(SU.url+'/rest/v1/'+path,{...opt,headers:{apikey:SU.key,Authorization:'Bearer '+t,'content-type':'application/json',...(opt&&opt.headers)}});
