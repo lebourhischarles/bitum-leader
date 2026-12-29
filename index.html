@@ -758,12 +758,12 @@ async function findTracks(c){
     if(out.length)return out}
   return []}
 async function planPiste(s,en,PR,base,km){
-  const sl=slots().find(k=>k.key===rtVal('rt-seance','')),tgt=sl?4000:km*1000;
+  const sl=slots().find(k=>k.key===rtVal('rt-seance','')),tgt=4000;
   const e=en&&en.toLowerCase()!==(s.n||'').toLowerCase()?await orsGeo(en):s;
   toast('Je cherche une piste d’athlétisme…');const T=(await findTracks(s.c)).slice(0,5);
   if(!T.length)throw Object.assign(new Error('Aucune piste d’athlétisme trouvée à moins de 12 km.'),{user:1});
   toast('Je calcule le trajet jusqu’à la piste…');
-  const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
+  const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={c:t.c,n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
   const rs=res.filter(Boolean).sort((a,b)=>Math.abs(a.dist-tgt)-Math.abs(b.dist-tgt)).slice(0,3);
   if(!rs.length)throw Object.assign(new Error('Impossible de rejoindre une piste à pied depuis ce départ.'),{user:1});
   rs.forEach(r=>{r.climbs=[]});
@@ -825,6 +825,7 @@ function paintMap(){
   L.polyline(ll,{color:'#A06BFF',weight:5}).addTo(m);
   L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#34D399',fillOpacity:1}).addTo(m);
   L.circleMarker(ll[ll.length-1],{radius:6,color:'#fff',fillColor:'#FB7185',fillOpacity:1}).addTo(m);
+  if(S.route.piste&&S.route.piste.c)L.circleMarker([S.route.piste.c[1],S.route.piste.c[0]],{radius:11,color:'#fff',weight:3,fillColor:'#FB923C',fillOpacity:1}).addTo(m).bindTooltip('Piste',{permanent:true,direction:'top'});
   m.fitBounds(L.latLngBounds(ll),{padding:[20,20]});
 }
 function locHelp(){
