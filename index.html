@@ -282,7 +282,7 @@ function weeksToRace(){
 function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
 
 /* ---------- plan de référence (8 semaines), fêtes ---------- */
-const BUILD='1798537798';
+const BUILD='1798538128';
 try{fetch('index.html',{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('bl.rl')){sessionStorage.setItem('bl.rl','1');location.reload()}}).catch(()=>{})}catch(e){}
 const PLAN_START='2026-11-23';
 const PLAN=[
@@ -760,13 +760,13 @@ async function findTracks(c){
     if(out.length)return out}
   return []}
 async function planPiste(s,en,PR,base,km){
-  const sl=slots().find(k=>k.key===rtVal('rt-seance','')),tgt=4000;
+  const sl=slots().find(k=>k.key===rtVal('rt-seance','')),tgt=0,wk=sl?Math.max(0,seanceKm(sl)-4):0;
   const e=en&&en.toLowerCase()!==(s.n||'').toLowerCase()?await orsGeo(en):s;
   toast('Je cherche une piste d’athlétisme…');const T=(await findTracks(s.c)).slice(0,5);
   if(!T.length)throw Object.assign(new Error('Aucune piste d’athlétisme trouvée à moins de 12 km.'),{user:1});
   toast('Je calcule le trajet jusqu’à la piste…');
-  const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps','ferries']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={c:t.c,n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
-  let rs=res.filter(Boolean);const ok=rs.filter(r=>r.dist<=9000);if(ok.length)rs=ok;rs=rs.sort((a,b)=>Math.abs(a.dist-tgt)-Math.abs(b.dist-tgt)).slice(0,3);
+  const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps','ferries']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={wk,c:t.c,n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
+  let rs=res.filter(Boolean);const ok=rs.filter(r=>r.dist<=9000);if(ok.length)rs=ok;rs=rs.sort((a,b)=>a.dist-b.dist).slice(0,3);
   if(!rs.length)throw Object.assign(new Error('Impossible de rejoindre une piste à pied depuis ce départ.'),{user:1});
   rs.forEach(r=>{r.climbs=[]});
   S.rprops=rs.map(r=>({...r,start:s.n,km,relief:'piste',tgt:0}));S.ri=0;S.route=S.rprops[0];S.showGpx=false}
@@ -862,7 +862,7 @@ function routeCard(){
     h+='<div id="rmap" style="height:280px;border-radius:14px;margin:12px 0;overflow:hidden"></div>'+
      '<div class="sstrip"><div class="t"><b>'+fmtKm(r.dist)+'</b><span>kilomètres</span></div><div class="t"><b>+'+r.asc+' m</b><span>dénivelé positif (estimé)</span></div><div class="t"><b>−'+r.desc+' m</b><span>dénivelé négatif (estimé)</span></div></div>'+
      '<p style="margin:10px 0 0"><span class="pill">'+pp+' % de chemins</span> '+(st>0?'<span class="pill bad">'+st+' % sur départementale ou nationale</span>':'<span class="pill good">Aucune départementale ni nationale</span>')+'</p>'+
-     (r.piste?'<p style="margin:10px 0 0"><span class="pill good">Piste : '+esc(r.piste.n)+'</span></p><div class="sstrip" style="margin-top:8px"><div class="t"><b>'+fmtKm(r.piste.w)+' km</b><span>échauffement jusqu’à la piste</span></div><div class="t"><b>'+fmtKm(r.piste.b)+' km</b><span>retour au calme</span></div></div>'+(r.piste.work?'<p style="margin:8px 0 0"><b>Sur la piste :</b> '+esc(r.piste.work)+'</p>':'<p class="muted" style="margin:8px 0 0">Les tours de piste s’ajoutent à ces distances.</p>'):'')+
+     (r.piste?'<p style="margin:10px 0 0"><span class="pill good">Piste : '+esc(r.piste.n)+'</span></p><div class="sstrip" style="margin-top:8px"><div class="t"><b>'+fmtKm(r.piste.w)+' km</b><span>échauffement jusqu’à la piste</span></div><div class="t"><b>'+fmtKm(r.piste.b)+' km</b><span>retour au calme</span></div></div>'+(()=>{const tr=r.dist/1000,L=r.piste.work?'<p style="margin:8px 0 0"><b>Sur la piste :</b> '+esc(r.piste.work)+'</p>':'',tip=tr<3?'Échauffement court : ajoute du footing et des gammes sur place.':tr>6?'Échauffement long : reste en allure facile.':'Échauffement et retour de bonne longueur.';return L+'<p class="muted" style="margin:6px 0 0">'+(r.piste.wk?'Séance complète : environ '+(tr+r.piste.wk).toFixed(1).replace('.',',')+' km. ':'Les tours de piste s’ajoutent. ')+tip+'</p>'})():'')+
      (r.climbs&&r.climbs.length&&(r.relief==='cotes'||r.relief==='trail')?'<p style="margin:10px 0 0"><span class="pill good">'+r.climbs.length+' côte'+(r.climbs.length>1?'s':'')+' à répéter</span> meilleure : '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].len)+' m à '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].pct)+' % (+'+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].gain)+' m), vers le km '+fmtKm(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].at)+'</p>':'')+
      '<div style="margin-top:10px">'+rprofile(r)+'</div>'+
      '<div class="row" style="margin-top:12px"><button class="btn" data-act="gpx">Télécharger le GPX</button>'+(u?'<a class="btn ghost" style="text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps</a>':'')+'<button class="btn ghost" data-act="rsave">Programmer</button></div>'+
