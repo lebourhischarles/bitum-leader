@@ -811,6 +811,10 @@ function locHelp(){
   const why=S.locErr===1?'La position est bloquée pour cette application.':S.locErr===3?'La position met trop de temps à répondre.':'La position est indisponible.';
   return '<div style="grid-column:1/-1;border:1px solid var(--line,#2B2672);border-radius:12px;padding:12px;margin-top:4px"><p style="margin:0 0 8px"><b>'+why+'</b></p><ol class="muted" style="margin:0 0 10px;padding-left:20px"><li>Ouvre l’appli <b>Réglages</b> de ton iPhone.</li><li>Va dans <b>Confidentialité et sécurité</b>, puis <b>Service de localisation</b>, et vérifie qu’il est activé.</li><li>Descends à <b>Sites web de Safari</b> (ou <b>Safari</b>) et choisis <b>Lors de l’utilisation</b>.</li><li>Reviens ici et appuie sur Réessayer.</li></ol><div class="row"><button class="btn sm" data-act="rloc">Réessayer</button><button class="btn ghost sm" data-act="rlocx">Saisir l’adresse à la main</button></div></div>'
 }
+function seanceKm(x){const t=x.txt,m=t.match(/(\d+)\s*×\s*(\d+(?:[.,]\d+)?)\s*(m|km|min)\b(?:[^0-9]*(\d+):(\d+))?/);
+  if(m){const n=+m[1],v=parseFloat(m[2].replace(',','.'));let w=0;if(m[3]==='m')w=n*v/1000;else if(m[3]==='km')w=n*v;else{const ps=m[4]?(+m[4])*60+(+m[5]):250;w=n*v*60/ps/1000}return Math.max(6,Math.round((w+4)*2)/2)}
+  const mn=t.match(/(\d+)\s*min/);return mn?Math.max(4,Math.round(+mn[1]/5.4*2)/2):8}
+function seancePreset(x){const f=/Fraction/.test(x.name);return {'rt-km':String(seanceKm(x)).replace('.',','),'rt-date':x.date,'rt-goal':f?'endurance':'nature','rt-inten':'plat','rt-terrain':f?'routes':'auto'}}
 function routeCard(){
   const r=S.route,saved=S.routes||[];
   const opt=(k,def,list)=>list.map(([v,l])=>'<option value="'+v+'"'+(rtVal(k,def)===v?' selected':'')+'>'+l+'</option>').join('');
@@ -819,6 +823,7 @@ function routeCard(){
    '<div class="row" style="grid-column:1/-1;margin-top:-4px"><button class="btn ghost sm" data-act="rloc">Utiliser ma position</button></div>'+locHelp()+
    '<label class="row" style="grid-column:1/-1;gap:10px;align-items:center;flex-wrap:nowrap"><input id="rt-same" type="checkbox"'+(rtVal('rt-same','1')==='1'?' checked':'')+' style="width:22px;height:22px;flex:none"><span>Arrivée à la même adresse que le départ (boucle)</span></label>'+
    (rtVal('rt-same','1')==='1'?'':'<label class="f" style="grid-column:1/-1">Adresse d’arrivée<input id="rt-end" placeholder="Adresse ou coordonnées GPS" value="'+esc(rtVal('rt-end',''))+'"></label><div class="row" style="grid-column:1/-1;margin-top:-4px"><button class="btn ghost sm" data-act="rloce">Utiliser ma position</button></div>')+
+   (()=>{const t=todayISO(),L=slots().filter(x=>x.date>=t).slice(0,8),cur=rtVal('rt-seance','');return '<label class="f" style="grid-column:1/-1">Séance prévue<select id="rt-seance"><option value="">Aucune, je choisis moi-même</option>'+L.map(x=>'<option value="'+x.key+'"'+(cur===x.key?' selected':'')+'>'+esc(dlabel(x.date)+' · '+x.name+' : '+x.txt)+'</option>').join('')+'</select></label>'+(cur&&L.some(x=>x.key===cur)?'<p class="muted" style="grid-column:1/-1;margin:-4px 0 0">Distance, date et relief réglés pour cette séance. Tu peux les modifier.</p>':'')})()+
    '<label class="f">Distance (km)<input id="rt-km" inputmode="decimal" value="'+esc(rtVal('rt-km','10'))+'"></label>'+
    '<label class="f">Pour le jour<input id="rt-date" type="date" value="'+esc(rtVal('rt-date',''))+'"></label>'+
    '<label class="f" style="grid-column:1/-1">Type de sortie<select id="rt-goal">'+opt('rt-goal','endurance',RT_GOALS)+'</select></label>'+
@@ -1148,13 +1153,14 @@ function go(t){if(S.tab!==t)S.openK={};S.tab=t;try{history.replaceState(null,'',
 document.addEventListener('input',e=>{
   const t=e.target;if(!t.id)return;
   if(t.id==='weeks'){S.pred.weeks=+t.value;S.pred.touched=true;$('#wk').textContent=t.value;clearTimeout(input.t);input.t=setTimeout(()=>render(true),120);return}
-  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-goal','rt-inten','rt-terrain','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
+  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-goal','rt-inten','rt-terrain','rt-seance','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
   if(t.id==='w-hrv'||t.id==='w-rhr'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));d.whoop=d.whoop||{};if(isNaN(v)||v===null)delete d.whoop[t.id==='w-hrv'?'hrv':'rhr'];else d.whoop[t.id==='w-hrv'?'hrv':'rhr']=v;saveDay(S.date);return}
   if(t.id==='w-rec'||t.id==='w-sleep'||t.id==='w-weight'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));if(t.id==='w-rec')d.recovery=isNaN(v)?null:v;if(t.id==='w-sleep')d.sleepH=isNaN(v)?null:v;if(t.id==='w-weight')d.weight=isNaN(v)?null:v;saveDay(S.date)}
 });
 function input(){}
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='rt-seance'){S.form['rt-seance']=t.value;const x=slots().find(k=>k.key===t.value);if(x)Object.assign(S.form,seancePreset(x));render(true);return}
   if(t.id==='rt-same'){S.form['rt-same']=t.checked?'1':'0';render(true)}
   else if(t.id==='ref'){S.pred.ref=t.value;render(true)}
   else if(t.id==='course'){S.pred.course=t.value;render(true)}
