@@ -238,11 +238,12 @@ const pctMax=t=>0.8+0.1894393*Math.exp(-0.012778*t)+0.2989558*Math.exp(-0.193260
 function vdotFrom(distM,sec){const t=sec/60;return vo2(distM/t)/pctMax(t)}
 function timeFor(vdot,distM){let lo=distM/600,hi=distM/60;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(vdotFrom(distM,m*60)>vdot)lo=m;else hi=m}return(lo+hi)/2*60}
 const riegel=(t1,d1,d2)=>t1*Math.pow(d2/d1,1.06);
+const repK=L=>L<=300?.88:L<=600?.93:L<=1200?1:L<=2500?1.08:1.1;
 function runVdot(r){
   if(!r)return null;
   if((r.type==='race'||r.type==='chrono')&&r.distKm>=3&&r.durSec>0)return vdotFrom(r.distKm*1000,r.durSec);
   const reps=r.reps||[];
-  if(reps.length>=3){const d=reps.reduce((a,x)=>a+x.distM,0),t=reps.reduce((a,x)=>a+x.sec,0);return vo2(d/(t/60))}
+  if(reps.length>=3){const d=reps.reduce((a,x)=>a+x.distM,0),t=reps.reduce((a,x)=>a+x.sec,0),L=d/reps.length;return vo2(d/(t/60)*repK(L))}
   return null;
 }
 const SCN={safe:{n:'Prudent',g:.07},real:{n:'Réaliste',g:.14},bold:{n:'Ambitieux',g:.20},now:{n:'Aujourd’hui',g:0}};
@@ -735,31 +736,43 @@ function orsFeat(f){
   for(const [a,b,t] of wt){const L=cum[b]-cum[a];tot+=L;if(t===1)state+=L;if(t===1||t===2||t===3)road+=L;if(t>=4&&t<=7)path+=L}
   return {co,dist:s.distance||cum[cum.length-1],asc:Math.round(f.properties.ascent||0),desc:Math.round(f.properties.descent||0),state:tot?state/tot:0,road:tot?road/tot:0,path:tot?path/tot:0};
 }
+function climbsOf(co){
+  if(!co||co.length<5)return[];const cum=cumOf(co),tot=cum[cum.length-1];if(!(tot>300))return[];
+  const st=20,n=Math.floor(tot/st),e=[];let k=0;
+  for(let i=0;i<=n;i++){const d=i*st;while(k<co.length-2&&cum[k+1]<d)k++;const a=cum[k],b=cum[k+1]||a+1,f=b>a?(d-a)/(b-a):0;e.push((co[k][2]||0)+f*((co[k+1][2]||0)-(co[k][2]||0)))}
+  const sm=e.map((_,i)=>{let t=0,c=0;for(let j=Math.max(0,i-2);j<=Math.min(e.length-1,i+2);j++){t+=e[j];c++}return t/c});
+  const c=[];for(let i=0;i<sm.length;i++)for(let L=8;L<=25;L+=3){const j=i+L;if(j>=sm.length)break;const g=(sm[j]-sm[i])/(L*st);if(g>=.05&&sm[j]-sm[i]>=8)c.push({i,j,len:L*st,grade:g,gain:sm[j]-sm[i]})}
+  c.sort((a,b)=>b.gain-a.gain);const out=[];for(const x of c){if(out.every(y=>x.j<=y.i||x.i>=y.j))out.push(x);if(out.length>=8)break}
+  return out.sort((a,b)=>a.i-b.i).map(x=>({at:Math.round(x.i*st),len:Math.round(x.len),pct:Math.round(x.grade*100),gain:Math.round(x.gain)}))
+}
+const RT_GOALS=[['endurance','Route / longue distance (marathon)'],['nature','Chemins plats (voies vertes, halage)'],['trail','Trail (dénivelé et sentiers)'],['cotes','Côtes à répétition']];
+const RT_DEF={endurance:{inten:'leger',terr:'routes'},nature:{inten:'plat',terr:'chemins'},trail:{inten:'fort',terr:'chemins'},cotes:{inten:'fort',terr:'mixte'}};
+const RT_INTEN={plat:5,leger:10,modere:20,fort:32,tres:45};
 async function planRoute(){
   const km=parseFloat(String(rtVal('rt-km','10')).replace(',','.'));if(!(km>0))throw Object.assign(new Error('Indique la distance.'),{user:1});
   const st=(rtVal('rt-start','')||'').trim();if(!st)throw Object.assign(new Error('Indique le départ.'),{user:1});
-  const en=rtVal('rt-same','1')==='1'?'':(rtVal('rt-end','')||'').trim(),relief=rtVal('rt-relief','vallonne');
+  const en=rtVal('rt-same','1')==='1'?'':(rtVal('rt-end','')||'').trim(),goal=rtVal('rt-goal','endurance'),def=RT_DEF[goal]||RT_DEF.endurance,inten=rtVal('rt-inten','auto'),terr=rtVal('rt-terrain','auto'),tgt=RT_INTEN[inten==='auto'?def.inten:inten]||10,tt=terr==='auto'?def.terr:terr,prof=tt==='routes'?'foot-walking':'foot-hiking',relief=goal;
   toast('Je cherche l’adresse…');const s=await orsGeo(st);
   let rs=[];
-  const base={elevation:true,instructions:false,extra_info:['waytype']};
+  const base={elevation:true,instructions:false,extra_info:['waytype']};const PR='/v2/directions/'+prof+'/geojson';
   if(!en||en.toLowerCase()===st.toLowerCase()){
     toast('Je calcule des boucles sur les chemins…');
-    const calls=[1,2,3,4,5,6,7].map(sd=>orsCall('/v2/directions/foot-hiking/geojson',{...base,coordinates:[s.c],options:{round_trip:{length:km*1000,points:3+(sd%3),seed:sd}}}).then(j=>orsFeat(j.features[0])).catch(e=>{if(e.user&&/clé|Connexion/.test(e.message))throw e;return null}));
+    const calls=[1,2,3,4,5,6,7].map(sd=>orsCall(PR,{...base,coordinates:[s.c],options:{round_trip:{length:km*1000,points:3+(sd%3),seed:sd},avoid_features:['steps']}}).then(j=>orsFeat(j.features[0])).catch(e=>{if(e.user&&/clé|Connexion/.test(e.message))throw e;return null}));
     rs=(await Promise.all(calls)).filter(Boolean);
   }else{
     toast('Je cherche l’arrivée…');const e=await orsGeo(en);toast('Je calcule les itinéraires…');
     const body={...base,coordinates:[s.c,e.c],alternative_routes:{target_count:3,share_factor:.6,weight_factor:1.6}};
-    let j;try{j=await orsCall('/v2/directions/foot-hiking/geojson',body)}catch(er){if(/clé|Connexion/.test(er.message))throw er;delete body.alternative_routes;j=await orsCall('/v2/directions/foot-hiking/geojson',body)}
+    let j;try{j=await orsCall(PR,body)}catch(er){if(/clé|Connexion/.test(er.message))throw er;delete body.alternative_routes;j=await orsCall(PR,body)}
     rs=j.features.map(orsFeat);
   }
   if(!rs.length)throw Object.assign(new Error('Aucun parcours trouvé. Essaie un autre départ ou une autre distance.'),{user:1});
   if(!en){const near=rs.filter(r=>Math.abs(r.dist/1000-km)/km<=.2);if(near.length>=2)rs=near}
   const safe=rs.filter(r=>r.state<=.03);if(safe.length>=2)rs=safe;
-  if(relief==='plat')rs.sort((a,b)=>a.asc/a.dist-b.asc/b.dist);
-  else if(relief==='cotes')rs.sort((a,b)=>b.asc/b.dist-a.asc/a.dist);
-  else rs.sort((a,b)=>Math.abs(a.asc/a.dist-.015)-Math.abs(b.asc/b.dist-.015));
+  rs.forEach(r=>{r.climbs=climbsOf(r.co)});
+  const score=r=>{const a=r.asc/Math.max(r.dist/1000,1),rel=Math.abs(a-tgt)/Math.max(tgt,8),ter=tt==='chemins'?(1-r.path):tt==='routes'?r.path:Math.abs(r.path-.5),cb=goal==='cotes'?Math.min(1.5,r.climbs.reduce((x,c)=>x+c.gain,0)/120):0;return rel+.8*ter-cb};
+  rs.sort((a,b)=>score(a)-score(b));
   const seen=new Set(),out=[];for(const r of rs){const k=Math.round(r.dist/150)+'|'+Math.round(r.asc/8);if(!seen.has(k)){seen.add(k);out.push(r)}}
-  S.rprops=out.slice(0,3).map(r=>({...r,start:s.n,km,relief}));S.ri=0;S.route=S.rprops[0];S.showGpx=false;
+  S.rprops=out.slice(0,3).map(r=>({...r,start:s.n,km,relief,tgt}));S.ri=0;S.route=S.rprops[0];S.showGpx=false;
 }
 function fmtKm(m){return (m/1000).toFixed(1).replace('.',',')}
 function gmapsURL(r){
@@ -802,21 +815,24 @@ function routeCard(){
   const r=S.route,saved=S.routes||[];
   const opt=(k,def,list)=>list.map(([v,l])=>'<option value="'+v+'"'+(rtVal(k,def)===v?' selected':'')+'>'+l+'</option>').join('');
   let h='<section class="card"><h2>Parcours<small>boucle ou A vers B</small></h2><div class="grid2">'+
-   '<label class="f" style="grid-column:1/-1">Départ<input id="rt-start" placeholder="Ex. place de la Mairie, Rennes" value="'+esc(rtVal('rt-start',''))+'"></label>'+
+   '<label class="f" style="grid-column:1/-1">Départ<input id="rt-start" placeholder="Adresse ou coordonnées GPS (ex. 48.11, -1.68)" value="'+esc(rtVal('rt-start',''))+'"></label>'+
    '<div class="row" style="grid-column:1/-1;margin-top:-4px"><button class="btn ghost sm" data-act="rloc">Utiliser ma position</button></div>'+locHelp()+
    '<label class="row" style="grid-column:1/-1;gap:10px;align-items:center;flex-wrap:nowrap"><input id="rt-same" type="checkbox"'+(rtVal('rt-same','1')==='1'?' checked':'')+' style="width:22px;height:22px;flex:none"><span>Arrivée à la même adresse que le départ (boucle)</span></label>'+
-   (rtVal('rt-same','1')==='1'?'':'<label class="f" style="grid-column:1/-1">Adresse d’arrivée<input id="rt-end" placeholder="Ex. gare de Rennes" value="'+esc(rtVal('rt-end',''))+'"></label>')+
+   (rtVal('rt-same','1')==='1'?'':'<label class="f" style="grid-column:1/-1">Adresse d’arrivée<input id="rt-end" placeholder="Adresse ou coordonnées GPS" value="'+esc(rtVal('rt-end',''))+'"></label><div class="row" style="grid-column:1/-1;margin-top:-4px"><button class="btn ghost sm" data-act="rloce">Utiliser ma position</button></div>')+
    '<label class="f">Distance (km)<input id="rt-km" inputmode="decimal" value="'+esc(rtVal('rt-km','10'))+'"></label>'+
    '<label class="f">Pour le jour<input id="rt-date" type="date" value="'+esc(rtVal('rt-date',''))+'"></label>'+
-   '<label class="f" style="grid-column:1/-1">Relief<select id="rt-relief">'+opt('rt-relief','vallonne',[['plat','Plat'],['vallonne','Vallonné'],['cotes','Côtes marquées (trail)']])+'</select></label></div>'+
+   '<label class="f" style="grid-column:1/-1">Type de sortie<select id="rt-goal">'+opt('rt-goal','endurance',RT_GOALS)+'</select></label>'+
+   '<label class="f">Intensité du dénivelé<select id="rt-inten">'+opt('rt-inten','auto',[['auto','Selon le type'],['plat','Plat (moins de 8 m/km)'],['leger','Léger (8 à 15 m/km)'],['modere','Modéré (15 à 25 m/km)'],['fort','Fort (25 à 40 m/km)'],['tres','Très fort (plus de 40 m/km)']])+'</select></label>'+
+   '<label class="f">Terrain<select id="rt-terrain">'+opt('rt-terrain','auto',[['auto','Selon le type'],['routes','Routes et trottoirs'],['mixte','Mixte'],['chemins','Chemins et GR']])+'</select></label></div>'+
    '<div class="row" style="margin-top:12px"><button class="btn" data-act="route" data-busy="route">Créer mes parcours</button></div>'+
    '<p class="muted" style="margin:10px 0 0">Tracé calculé sur les vrais chemins : GR, voies vertes, sentiers, avec le dénivelé réel.</p>';
   if(r&&r.co){
     const u=gmapsURL(r),pp=Math.round((r.path||0)*100),st=Math.round((r.state||0)*100);
     if((S.rprops||[]).length>1)h+='<div class="row" style="margin-top:14px">'+S.rprops.map((x,k)=>'<button class="btn '+(k===S.ri?'':'ghost')+' sm" data-act="rpick" data-i="'+k+'">Proposition '+(k+1)+'</button>').join('')+'</div>';
     h+='<div id="rmap" style="height:280px;border-radius:14px;margin:12px 0;overflow:hidden"></div>'+
-     '<div class="sstrip"><div class="t"><b>'+fmtKm(r.dist)+'</b><span>kilomètres</span></div><div class="t"><b>+'+r.asc+' m</b><span>dénivelé positif</span></div><div class="t"><b>−'+r.desc+' m</b><span>dénivelé négatif</span></div></div>'+
+     '<div class="sstrip"><div class="t"><b>'+fmtKm(r.dist)+'</b><span>kilomètres</span></div><div class="t"><b>+'+r.asc+' m</b><span>dénivelé positif (estimé)</span></div><div class="t"><b>−'+r.desc+' m</b><span>dénivelé négatif (estimé)</span></div></div>'+
      '<p style="margin:10px 0 0"><span class="pill">'+pp+' % de chemins</span> '+(st>0?'<span class="pill bad">'+st+' % sur départementale ou nationale</span>':'<span class="pill good">Aucune départementale ni nationale</span>')+'</p>'+
+     (r.climbs&&r.climbs.length&&(r.relief==='cotes'||r.relief==='trail')?'<p style="margin:10px 0 0"><span class="pill good">'+r.climbs.length+' côte'+(r.climbs.length>1?'s':'')+' à répéter</span> meilleure : '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].len)+' m à '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].pct)+' % (+'+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].gain)+' m), vers le km '+fmtKm(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].at)+'</p>':'')+
      '<div style="margin-top:10px">'+rprofile(r)+'</div>'+
      '<div class="row" style="margin-top:12px"><button class="btn" data-act="gpx">Télécharger le GPX</button>'+(u?'<a class="btn ghost" style="text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps</a>':'')+'<button class="btn ghost" data-act="rsave">Programmer</button></div>'+
      '<p class="muted" style="margin:10px 0 0">Le GPX suit exactement le tracé calculé : envoie-le à ta montre ou à Strava. Le lien Google Maps n’est qu’une approximation.</p>';
@@ -833,30 +849,47 @@ function objStrip(){const g=diagnose(),base=baseVdot(),goal=S.profile.goalHigh,f
 function vRuns(){
   const sel=S.runs.find(r=>r.id===S.sel)||S.runs[S.runs.length-1];
   const lim=IMG?IMG.maxCount:0;
-  let h=runsStrip()+'<div class="grp">Ma dernière séance</div>'+bilan(diagnose())+'<div class="grp">Préparer une sortie</div>'+routeCard()+'<div class="grp">Mes données</div><section class="card"><h2>Importer des captures<small>Garmin, Whoop, Strava</small></h2>'+
+  const impOpen=S.impOpen||S.imp.files.length||S.imp.draft||S.imp.status;
+  const impCard=()=>'<section class="card"><h2>Importer des captures<small>Garmin, Whoop, Strava</small></h2>'+
    '<p class="muted" style="margin:0 0 10px">Ajoute les captures d’une séance (tableau des intervalles, graphique, résumé). Le coach lit les chiffres, tu corriges si besoin, puis tu enregistres.</p>'+
    (IMG?'<label class="f">Captures d’écran (jusqu’à '+lim+')<input id="shots" type="file" accept="'+esc(IMG.mediaTypes.join(','))+'" multiple></label>':'<p class="muted">L’import d’images n’est pas disponible dans cette vue. Tu peux saisir la séance à la main ci-dessous.</p>')+
    '<div class="thumbs" style="margin-top:10px">'+S.imp.urls.map(u=>'<img alt="Capture importée" src="'+u+'">').join('')+'</div>'+
    '<label class="f" style="margin-top:10px">Contexte (facultatif)<textarea id="impctx" placeholder="Ex. 5 × 800 m, récup 2 min">'+esc(S.form.impctx||'')+'</textarea></label>'+
    '<div class="row" style="margin-top:10px"><button class="btn" data-act="extract" data-busy="extract" '+(SAMPLE&&IMG&&S.imp.files.length?'':'disabled')+'>Lire les captures</button><button class="btn ghost" data-act="manual">Saisir à la main</button></div>'+
    (S.imp.status?'<p class="muted" style="margin:10px 0 0">'+esc(S.imp.status)+'</p>':'')+'</section>';
+  let h=runsStrip()+'<div class="grp" style="display:flex;align-items:center;justify-content:space-between">Ma dernière séance<button class="btn ghost sm" data-act="impToggle" aria-label="Ajouter une séance avec des captures" aria-expanded="'+(!!impOpen)+'" style="font-size:22px;line-height:1;padding:2px 14px">'+(impOpen?'−':'+')+'</button></div>'+bilan(diagnose())+(impOpen?impCard():'');
   if(S.imp.draft){const d=S.imp.draft;h+='<section class="card"><h2>Vérifie avant d’enregistrer</h2><div class="grid2">'+
     fld('d-date','Date','date',d.date)+fld('d-title','Titre','text',d.title)+
     '<label class="f">Type<select id="d-type">'+[['interval','Fractionné'],['race','Course'],['chrono','Chrono test'],['easy','Footing'],['long','Sortie longue']].map(([k,n])=>'<option value="'+k+'"'+(d.type===k?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
     fld('d-km','Distance (km)','text',d.distKm)+fld('d-dur','Durée (m:ss ou h:mm:ss)','text',d.durSec?fmtT(d.durSec):'')+fld('d-hr','FC moyenne','text',d.avgHr||'')+fld('d-hrmax','FC max','text',d.maxHr||'')+fld('d-te','Effet entr. aéro / anaéro','text',d.te&&d.te.aer?d.te.aer+' / '+(d.te.ana||''):'')+'</div>'+
     '<label class="f" style="margin-top:10px">Répétitions (distance m @ temps, séparées par des virgules)<textarea id="d-reps" placeholder="800@3:00.6, 800@2:55.1">'+esc((d.reps||[]).map(x=>x.distM+'@'+fmtT(x.sec)).join(', '))+'</textarea></label>'+
     '<div class="row" style="margin-top:12px"><button class="btn" data-act="saveDraft">Enregistrer la séance</button><button class="btn ghost" data-act="cancelDraft">Annuler</button></div></section>'}
-  h+='<div class="grp">Mes séances</div><section class="card"><h2>Historique<small>'+S.runs.length+' enregistrées</small></h2>';
-  if(!S.runs.length)h+='<div class="empty"><b>Aucune séance</b>Importe une capture ou saisis une séance à la main pour lancer ta courbe.</div>';
-  else h+='<div class="list">'+[...S.runs].reverse().map(r=>{const v=runVdot(r);return '<button class="run" data-act="sel" data-id="'+esc(r.id)+'" aria-current="'+(sel&&sel.id===r.id)+'"><span class="d"><small>'+MON[dt(r.date).getMonth()]+'</small>'+dt(r.date).getDate()+'</span><span class="m"><b>'+esc(r.title||'Séance')+'</b><span>'+(r.distKm?r.distKm.toFixed(2).replace('.',',')+' km':'')+(r.approx?' · date approximative':'')+(v?' · VDOT '+v.toFixed(1):'')+'</span></span><span class="t">'+(r.durSec?fmtT(r.durSec):'')+'</span></button>'}).join('')+'</div>';
-  h+='</section>';
+  h+='<div class="grp">Historique</div>'+calCard(sel);
   if(sel){
     h+='<section class="card"><h2>'+esc(sel.title||'Séance')+'<small>'+esc(dlong(sel.date))+'</small></h2>'+runCard(sel,true)+
     (sel.comment?'<p class="muted" style="margin-top:12px">'+esc(sel.comment)+'</p>':'')+
     '<div class="row" style="margin-top:14px">'+(S.confirmDel===sel.id?'<button class="btn danger sm" data-act="del" data-id="'+esc(sel.id)+'">Confirmer la suppression</button><button class="btn ghost sm" data-act="delno">Garder</button>':'<button class="btn ghost sm" data-act="delask" data-id="'+esc(sel.id)+'">Supprimer</button>')+'</div></section>';
   }
+  h+='<div class="grp">Préparer une sortie</div>'+routeCard();
   return h;
 }
+function calCard(sel){
+  const t=todayISO();let ym=S.calM||((sel&&sel.date)||t).slice(0,7);
+  const [Y,M]=ym.split('-').map(Number),first=new Date(Y,M-1,1),nd=new Date(Y,M,0).getDate(),off=(first.getDay()+6)%7;
+  const by={};S.runs.forEach(r=>{(by[r.date]=by[r.date]||[]).push(r)});
+  const col=r=>{const v=verdict(r)||{};return v.cls==='good'?'#34D399':v.cls==='bad'?'#FB7185':v.cls==='warn'?'#FBBF24':'#A06BFF'};
+  const mn=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][M-1];
+  let c='<section class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:center"><button class="btn ghost sm" data-act="calnav" data-d="-1" aria-label="Mois précédent">‹</button><b>'+mn+' '+Y+'</b><button class="btn ghost sm" data-act="calnav" data-d="1" aria-label="Mois suivant">›</button></div>'+
+   '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center">'+['L','M','M','J','V','S','D'].map(x=>'<span class="muted" style="font-size:11px">'+x+'</span>').join('');
+  for(let i=0;i<off;i++)c+='<span></span>';
+  for(let d=1;d<=nd;d++){const iso=Y+'-'+String(M).padStart(2,'0')+'-'+String(d).padStart(2,'0'),rs=by[iso]||[],r=rs[rs.length-1],cur=sel&&r&&sel.id===r.id;
+    c+=r?'<button data-act="sel" data-id="'+esc(r.id)+'" aria-label="'+esc(r.title||'Séance')+' '+d+'" style="aspect-ratio:1;border-radius:10px;border:'+(cur?'2px solid #fff':'1px solid transparent')+';background:'+col(r)+';color:#0A0A30;font-weight:700;font-size:13px;padding:0;cursor:pointer">'+d+'</button>'
+      :'<span style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:13px;color:'+(iso===t?'#fff':'var(--muted)')+';'+(iso===t?'border:1px solid var(--muted)':'')+'">'+d+'</span>'}
+  c+='</div>';
+  const n=S.runs.filter(r=>r.date.slice(0,7)===ym).length,km=S.runs.filter(r=>r.date.slice(0,7)===ym).reduce((a,r)=>a+(+r.distKm||0),0);
+  c+='<p class="muted" style="margin:12px 0 0">'+(n?n+' séance'+(n>1?'s':'')+' · '+Math.round(km)+' km ce mois-ci':'Aucune séance ce mois-ci')+'</p>';
+  if(!S.runs.length)c+='<div class="empty"><b>Aucune séance</b>Utilise le + pour ajouter une capture, ou saisis une séance à la main.</div>';
+  return c+'</section>'}
 function fld(id,label,type,val){return '<label class="f">'+label+'<input id="'+id+'" type="'+type+'" value="'+esc(val==null?'':val)+'" '+(type==='text'?'inputmode="'+(id==='d-km'||id==='d-hr'||id==='d-hrmax'?'decimal':'text')+'"':'')+'></label>'}
 
 function paceCurve(){
@@ -905,13 +938,38 @@ function progressSVG(){
 
 const ICO=[[/bilan/i,'M4 20V10M10 20V4M16 20v-8M22 20H2'],[/^parcours/i,'M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10zM12 12.5v.01'],[/importer/i,'M12 16V4M7 9l5-5 5 5M4 20h16'],[/historique/i,'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],[/^j-\d|prochaine course|^course/i,'M5 21V4M5 4h12l-2.5 4L17 12H5'],[/programme/i,'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],[/variante/i,'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4'],[/peux courir/i,'M12 8v5l3 2M9 2h6M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16'],[/vitesse max|cœur|coeur/i,'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'],[/progression/i,'M3 17l6-6 4 4 8-9M15 6h6v6'],[/calcul/i,'M12 8h.01M11 12h1v5h1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],[/repas|manger|menu|nutrition/i,'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10'],[/eau|boisson|dicter/i,'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'],[/whoop|sommeil/i,'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'],[/profil|réglage/i,'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z']];
 function icoFor(t){const m=ICO.find(x=>x[0].test(t));return '<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(m?m[1]:'M4 6h16M4 12h16M4 18h10')+'"/></svg></span>'}
-function accord(h){return h.replace(/<section class="card"([^>]*)><h2>([\s\S]*?)<\/h2>([\s\S]*?)<\/section>/g,(m,at,t,b)=>{const k=t.replace(/<[^>]*>/g,'').trim();return '<details class="card acc" data-k="'+esc(k)+'"'+at+((S.openK||{})[k]?' open':'')+'><summary>'+icoFor(k)+'<b>'+t+'</b></summary><div class="accb">'+b+'</div></details>'})}
+function accord(h){return h.replace(/<section class="card"([^>]*)><h2>([\s\S]*?)<\/h2>([\s\S]*?)<\/section>/g,(m,at,t,b)=>{const k=t.replace(/<[^>]*>/g,'').trim();return '<details class="card acc" data-k="'+esc(k)+'"'+at+(((S.openK||{})[k]===undefined?/^Ma forme/.test(k):(S.openK||{})[k])?' open':'')+'><summary>'+icoFor(k)+'<b>'+t+'</b></summary><div class="accb">'+b+'</div></details>'})}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('acc')){S.openK=S.openK||{};S.openK[d.dataset.k]=d.open;if(d.open)setTimeout(()=>{try{paintMap()}catch(e){}},50)}},true);
+function formCurve(){
+  const rd=S.profile.raceDate;if(!rd)return '<section class="card"><h2>Ma forme jusqu’à la course</h2><div class="empty"><b>Date de course manquante</b>Renseigne la date de ta course pour voir la courbe.</div></section>';
+  const day=864e5,t0=dt(rd).getTime()-84*day,tr=dt(rd).getTime();
+  const all=S.runs.map(r=>({t:dt(r.date).getTime(),v:runVdot(r),r})).filter(p=>p.v).sort((a,b)=>a.t-b.t);
+  const pts=all.filter(p=>p.t>=t0&&p.t<=Date.now()+day).map(p=>({...p,s:timeFor(p.v,10000)}));
+  if(pts.length<2)return '<section class="card"><h2>Ma forme jusqu’à la course</h2><div class="empty"><b>Pas assez de séances</b>Il faut au moins 2 courses ou fractionnés pour tracer ta tendance.</div></section>';
+  const n=pts.length,mx=pts.reduce((a,p)=>a+p.t,0)/n,my=pts.reduce((a,p)=>a+p.s,0)/n;
+  let sxy=0,sxx=0;pts.forEach(p=>{sxy+=(p.t-mx)*(p.s-my);sxx+=(p.t-mx)*(p.t-mx)});
+  const sl=sxx>0?sxy/sxx:0,at=t=>my+sl*(t-mx),perW=sl*7*day,endS=at(tr),gH=S.profile.goalHigh,gL=S.profile.goalLow;
+  const cls=perW<=-2?'good':perW>=2?'bad':'warn',lab=perW<=-2?'En progression':perW>=2?'En régression':'Stable';
+  const vals=[...pts.map(p=>p.s),endS,gH,gL],lo=Math.floor((Math.min(...vals)-30)/30)*30,hi=Math.ceil((Math.max(...vals)+30)/30)*30;
+  const W=360,H=210,L=52,R=14,T=14,B=26,X=t=>L+(t-t0)/(tr-t0)*(W-L-R),Y=v=>T+(v-lo)/(hi-lo)*(H-T-B);
+  let g='';const st=(hi-lo)>360?60:30;for(let v=lo;v<=hi;v+=st)g+='<line stroke="#3a3590" stroke-width="1" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text fill="#A29DD6" font-size="10" x="'+(L-6)+'" y="'+(Y(v)+3).toFixed(1)+'" text-anchor="end">'+fmtT(v)+'</text>';
+  for(let k=0;k<=3;k++){const t=t0+(tr-t0)*k/3;g+='<text fill="#A29DD6" font-size="10" x="'+X(t).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(k===3?'end':k===0?'start':'middle')+'">'+dt(new Date(t).toISOString().slice(0,10)).getDate()+' '+MON[new Date(t).getMonth()]+'</text>'}
+  const band='<rect fill="rgba(52,211,153,.25)" x="'+L+'" y="'+Y(gL).toFixed(1)+'" width="'+(W-L-R)+'" height="'+Math.max(2,Y(gH)-Y(gL)).toFixed(1)+'"/>';
+  const colr=r=>r.type==='race'||r.type==='chrono'?'#34D399':(r.reps||[]).length>=3?'#A06BFF':'#FBBF24';
+  const dots=pts.map(p=>'<circle cx="'+X(p.t).toFixed(1)+'" cy="'+Y(p.s).toFixed(1)+'" r="4.5" fill="'+colr(p.r)+'" stroke="#fff" stroke-width="1"/>').join('');
+  const trend='<line x1="'+X(pts[0].t).toFixed(1)+'" y1="'+Y(at(pts[0].t)).toFixed(1)+'" x2="'+X(tr).toFixed(1)+'" y2="'+Y(endS).toFixed(1)+'" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/><circle cx="'+X(tr).toFixed(1)+'" cy="'+Y(endS).toFixed(1)+'" r="6" fill="#fff"/><text x="'+(X(tr)-8).toFixed(1)+'" y="'+(Y(endS)-10).toFixed(1)+'" text-anchor="end" style="fill:#fff;font-weight:800">'+fmtT(endS)+'</text>';
+  const gap=endS-gH;
+  return '<section class="card"><h2>Ma forme jusqu’au '+esc(dlong(rd))+'<small>temps de 10 km estimé</small></h2>'+
+   '<p style="margin:0 0 10px"><span class="pill '+cls+'">'+lab+'</span> <b>'+(perW<0?'−':'+')+Math.abs(Math.round(perW))+' s</b> par semaine sur 10 km</p>'+
+   '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Courbe de forme">'+g+band+trend+dots+'</svg>'+
+   '<p class="muted" style="margin:6px 0 0"><span style="color:#34D399">●</span> course ou chrono · <span style="color:#A06BFF">●</span> fractionné · <span style="color:#FBBF24">●</span> autre · bande verte : objectif '+fmtT(gL)+' à '+fmtT(gH)+'</p>'+
+   '<div class="ins"><div class="'+(gap<=0?'good':'warn')+'">'+(gap<=0?'Si la tendance continue, tu passes sous '+fmtT(gH)+' le jour J, avec '+fmtT(-gap)+' de marge.':'Si la tendance continue : '+fmtT(endS)+' le jour J, il manque '+fmtT(gap)+' pour '+fmtT(gH)+'.')+'</div>'+
+   '<div class="blue">Chaque fractionné est converti en équivalent 10 km selon la longueur des répétitions (les courtes sont plus rapides qu’une course). C’est une estimation.</div></div></section>'}
 function vGoal(){
   if(!S.loaded.runs)return '<div class="card"><div class="empty"><b>Chargement…</b></div></div>';
   const P=S.pred,base=baseVdot();
   const refs=S.runs.filter(r=>runVdot(r)!=null);
-  const top=objStrip()+'<div class="grp">Ma course</div>'+todayCard(diagnose())+programme(diagnose())+'<div class="grp">Mes prévisions</div>';const wrapMore=x=>top+x;
+  const top=objStrip()+formCurve()+'<div class="grp">Ma course</div>'+todayCard(diagnose())+programme(diagnose())+'<div class="grp">Mes prévisions</div>';const wrapMore=x=>top+x;
   let h='<section class="card"><h2>Ta variante<small>change, compare</small></h2>'+
    '<div class="f muted" style="margin-bottom:6px">Scénario de progression</div><div class="seg" role="group" aria-label="Scénario">'+Object.entries(SCN).map(([k,s])=>'<button data-act="scn" data-k="'+k+'" aria-pressed="'+(P.scn===k)+'">'+s.n+'</button>').join('')+'</div>'+
    '<div class="f muted" style="margin:12px 0 6px">Séances de course par semaine</div><div class="seg" role="group" aria-label="Séances par semaine">'+[3,4,5].map(n=>'<button data-act="spw" data-k="'+n+'" aria-pressed="'+(P.spw===n)+'">'+n+' séances</button>').join('')+'</div>'+
@@ -938,7 +996,6 @@ function vGoal(){
    (WEB?'':'<p class="muted" style="margin:8px 0 0">La recherche web n’est pas disponible dans cette vue : le coach s’appuiera sur ce qu’il connaît du parcours.</p>')+
    '<div class="say" data-out="race" '+((S.out.race||S.profile.raceCourse)?'':'hidden')+'>'+esc(S.out.race||S.profile.raceCourse||'')+'</div></section>';
   h+='<div class="grp">Analyse</div>'+aeroCard(base);
-  h+='<section class="card"><h2>Ta progression<small>10 km équivalent</small></h2>'+progressSVG()+'<p class="muted" style="margin:8px 0 0">Chaque point convertit une course ou un fractionné en temps de 10 km. La zone verte est ton objectif. L’éventail va du scénario prudent à l’ambitieux.</p></section>';
   h+='<section class="card"><h2>Comment c’est calculé</h2><p class="muted" style="margin:0">Je transforme ta course et tes répétitions en un temps de 10 km, puis j’ajoute le gain possible chaque semaine selon le scénario. J’enlève un peu de temps pendant les fêtes (repas, alcool, peu de sommeil), jusqu’au 10 janvier. C’est une estimation, pas une promesse.</p></section>';
   return wrapMore(h);
 }
@@ -1091,7 +1148,7 @@ function go(t){if(S.tab!==t)S.openK={};S.tab=t;try{history.replaceState(null,'',
 document.addEventListener('input',e=>{
   const t=e.target;if(!t.id)return;
   if(t.id==='weeks'){S.pred.weeks=+t.value;S.pred.touched=true;$('#wk').textContent=t.value;clearTimeout(input.t);input.t=setTimeout(()=>render(true),120);return}
-  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-terrain','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
+  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-goal','rt-inten','rt-terrain','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
   if(t.id==='w-hrv'||t.id==='w-rhr'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));d.whoop=d.whoop||{};if(isNaN(v)||v===null)delete d.whoop[t.id==='w-hrv'?'hrv':'rhr'];else d.whoop[t.id==='w-hrv'?'hrv':'rhr']=v;saveDay(S.date);return}
   if(t.id==='w-rec'||t.id==='w-sleep'||t.id==='w-weight'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));if(t.id==='w-rec')d.recovery=isNaN(v)?null:v;if(t.id==='w-sleep')d.sleepH=isNaN(v)?null:v;if(t.id==='w-weight')d.weight=isNaN(v)?null:v;saveDay(S.date)}
 });
@@ -1110,6 +1167,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.type==='checkbox')return;
   const a=b.dataset.act;
   if(a==='tab')return go(b.dataset.k);
+  if(a==='calnav'){const cur=S.calM||((S.runs.find(r=>r.id===S.sel)||S.runs[S.runs.length-1]||{date:todayISO()}).date).slice(0,7);const [y,m]=cur.split('-').map(Number),n=new Date(y,m-1+(+b.dataset.d),1);S.calM=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');render(true);return}
   if(a==='sel'){S.sel=b.dataset.id;S.confirmDel=null;render(true);return}
   if(a==='scn'){S.pred.scn=b.dataset.k;return render(true)}
   if(a==='spw'){S.pred.spw=+b.dataset.k;return render(true)}
@@ -1134,7 +1192,7 @@ document.addEventListener('click',async e=>{
   if(a==='bkexp'){if(DL){try{await DL.save({filename:'Sauvegarde Bitum Leader '+todayISO()+'.json',data:BLDB.export()});toast('Sauvegarde téléchargée')}catch(e){toast('Téléchargement impossible')}}return}
   if(a==='bkimp'){const f=$('#bkfile')&&$('#bkfile').files[0];if(!f){toast('Choisis un fichier d’abord');return}try{const r=BLDB.import(await f.text(),false);toast('Importé : '+r);setTimeout(()=>location.reload(),1200)}catch(e){toast('Fichier non reconnu')}return}
   if(a==='rlocx'){S.locErr=null;render(true);const e=$('#rt-start');if(e)e.focus();return}
-  if(a==='rloc'){S.locErr=null;if(!navigator.geolocation){S.locErr=2;render(true);return}toast('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{S.locErr=null;const la=p.coords.latitude,lo=p.coords.longitude;S.form['rt-start']=la.toFixed(5)+', '+lo.toFixed(5);toast('Je cherche ton adresse…');orsCall('/geocode/reverse?point.lon='+lo+'&point.lat='+la+'&size=1').then(j=>{const f=j.features&&j.features[0];if(f&&f.properties&&f.properties.label)S.form['rt-start']=f.properties.label;render(true);toast('Adresse trouvée')}).catch(()=>{render(true);toast('Position trouvée (adresse indisponible)')})},er=>{S.locErr=er&&er.code||2;render(true)},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});return}
+  if(a==='rloc'||a==='rloce'){const T=a==='rloce'?'rt-end':'rt-start';S.locErr=null;if(!navigator.geolocation){S.locErr=2;render(true);return}toast('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{S.locErr=null;const la=p.coords.latitude,lo=p.coords.longitude;S.form[T]=la.toFixed(5)+', '+lo.toFixed(5);toast('Je cherche ton adresse…');orsCall('/geocode/reverse?point.lon='+lo+'&point.lat='+la+'&size=1').then(j=>{const f=j.features&&j.features[0];if(f&&f.properties&&f.properties.label)S.form[T]=f.properties.label;render(true);toast('Adresse trouvée')}).catch(()=>{render(true);toast('Position trouvée (adresse indisponible)')})},er=>{S.locErr=er&&er.code||2;render(true)},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});return}
   if(a==='route'){
     setBusy('route',true);
     try{await planRoute();render(true);toast(S.rprops.length+' proposition'+(S.rprops.length>1?'s':'')+' prête'+(S.rprops.length>1?'s':''))}
@@ -1198,6 +1256,7 @@ document.addEventListener('click',async e=>{
     return}
   if(a==='quick'){S.form.chatq=b.dataset.q;return sendChat()}
   if(a==='chat')return sendChat();
+  if(a==='impToggle'){S.impOpen=!(S.impOpen||S.imp.files.length||S.imp.draft||S.imp.status);if(!S.impOpen){S.imp={files:[],urls:[],draft:null,status:''}}render(true);return}
   if(a==='manual'){S.imp.draft={date:todayISO(),title:'',type:'easy',distKm:'',durSec:0,reps:[]};render(true);return}
   if(a==='cancelDraft'){S.imp.draft=null;render(true);return}
   if(a==='extract')return extract();
