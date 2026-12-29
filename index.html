@@ -763,7 +763,7 @@ async function planPiste(s,en,PR,base,km){
   toast('Je cherche une piste d’athlétisme…');const T=(await findTracks(s.c)).slice(0,5);
   if(!T.length)throw Object.assign(new Error('Aucune piste d’athlétisme trouvée à moins de 12 km.'),{user:1});
   toast('Je calcule le trajet jusqu’à la piste…');
-  const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={c:t.c,n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
+  const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps','ferries']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={c:t.c,n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
   const rs=res.filter(Boolean).sort((a,b)=>Math.abs(a.dist-tgt)-Math.abs(b.dist-tgt)).slice(0,3);
   if(!rs.length)throw Object.assign(new Error('Impossible de rejoindre une piste à pied depuis ce départ.'),{user:1});
   rs.forEach(r=>{r.climbs=[]});
@@ -778,11 +778,11 @@ async function planRoute(){
   if(rtVal('rt-lieu','route')==='piste'){await planPiste(s,en,PR,base,km);return}
   if(!en||en.toLowerCase()===st.toLowerCase()){
     toast('Je calcule des boucles sur les chemins…');
-    const calls=[1,2,3,4,5,6,7].map(sd=>orsCall(PR,{...base,coordinates:[s.c],options:{round_trip:{length:km*1000,points:3+(sd%3),seed:sd},avoid_features:['steps']}}).then(j=>orsFeat(j.features[0])).catch(e=>{if(e.user&&/clé|Connexion/.test(e.message))throw e;return null}));
+    const calls=[1,2,3,4,5,6,7].map(sd=>orsCall(PR,{...base,coordinates:[s.c],options:{round_trip:{length:km*1000,points:3+(sd%3),seed:sd},avoid_features:['steps','ferries']}}).then(j=>orsFeat(j.features[0])).catch(e=>{if(e.user&&/clé|Connexion/.test(e.message))throw e;return null}));
     rs=(await Promise.all(calls)).filter(Boolean);
   }else{
     toast('Je cherche l’arrivée…');const e=await orsGeo(en);toast('Je calcule les itinéraires…');
-    const body={...base,coordinates:[s.c,e.c],alternative_routes:{target_count:3,share_factor:.6,weight_factor:1.6}};
+    const body={...base,options:{avoid_features:['steps','ferries']},coordinates:[s.c,e.c],alternative_routes:{target_count:3,share_factor:.6,weight_factor:1.6}};
     let j;try{j=await orsCall(PR,body)}catch(er){if(/clé|Connexion/.test(er.message))throw er;delete body.alternative_routes;j=await orsCall(PR,body)}
     rs=j.features.map(orsFeat);
   }
