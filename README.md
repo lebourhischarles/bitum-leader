@@ -5,4 +5,6 @@
 
 Les deux versions utilisent le même compte et les mêmes données : ne pas changer le format des données sans garder la version publique compatible.
 
-Publier : mettre à jour `BUILD` dans `beta/index.html`, puis copier `index.html`, `shim.js` et `config.js` de `beta/` vers la racine. Ne pas copier `manifest.webmanifest` ni `icon.png`, propres à chaque version.
+Publier : mettre à jour `BUILD` dans `beta/index.html`, puis copier `index.html`, `shim.js`, `config.js` et `version.js` de `beta/` vers la racine. Ne pas copier `manifest.webmanifest` ni `icon.png`, propres à chaque version.
+
+`version.js` envoie chaque compte vers sa version (comptes testeurs repérés par l'empreinte SHA-256 de leur e-mail).
