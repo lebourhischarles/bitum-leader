@@ -282,7 +282,7 @@ function weeksToRace(){
 function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
 
 /* ---------- plan de référence (8 semaines), fêtes ---------- */
-const BUILD='1798538546';
+const BUILD='1798538666';
 try{fetch('index.html',{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('bl.rl')){sessionStorage.setItem('bl.rl','1');location.reload()}}).catch(()=>{})}catch(e){}
 const PLAN_START='2026-11-23';
 const PLAN=[
@@ -751,7 +751,7 @@ const RT_GOALS=[['endurance','Route / longue distance (marathon)'],['nature','Ch
 const RT_DEF={endurance:{inten:'leger',terr:'routes'},nature:{inten:'plat',terr:'chemins'},trail:{inten:'fort',terr:'chemins'},cotes:{inten:'fort',terr:'mixte'}};
 const RT_INTEN={plat:5,leger:10,modere:20,fort:32,tres:45};
 async function findTracks(c){
-  const q=R=>'[out:json][timeout:25];(nwr["leisure"="track"]["sport"~"running|athletics"](around:'+R+','+c[1]+','+c[0]+');nwr["leisure"="pitch"]["sport"="athletics"](around:'+R+','+c[1]+','+c[0]+');nwr["leisure"="stadium"]["sport"~"athletics"](around:'+R+','+c[1]+','+c[0]+'););->.t;.t out center tags 60;nwr[~"^(amenity|building)$"~"^(school|college|university|kindergarten)$"](around.t:300)->.s;.s out geom tags;nwr["leisure"="stadium"](around.t:250)->.st;.st out center tags;';
+  const q=R=>'[out:json][timeout:25];(nwr["leisure"="track"]["sport"~"running|athletics"](around:'+R+','+c[1]+','+c[0]+');nwr["leisure"="pitch"]["sport"="athletics"](around:'+R+','+c[1]+','+c[0]+');nwr["leisure"="stadium"]["sport"~"athletics"](around:'+R+','+c[1]+','+c[0]+');)->.t;.t out center tags 60;nwr[~"^(amenity|building)$"~"^(school|college|university|kindergarten)$"](around.t:300)->.s;.s out geom tags;nwr["leisure"="stadium"](around.t:250)->.st;.st out center tags;';
   const km=(a,b)=>Math.hypot((a[0]-b[0])*Math.cos(a[1]*Math.PI/180),a[1]-b[1])*111.2;
   const inRing=(pt,g)=>{let z=false;for(let i=0,k=g.length-1;i<g.length;k=i++){const a=g[i],b=g[k];if((a.lat>pt[1])!==(b.lat>pt[1])&&pt[0]<(b.lon-a.lon)*(pt[1]-a.lat)/(b.lat-a.lat)+a.lon)z=!z}return z};
   const SCH=/\b(école|ecole|collège|college|lycée|lycee|school|scolaire|primaire|maternelle|université|universite|campus|institut|iut|cfa|ifsi)\b/i,STD=/stade|athl|stadium|complexe|piste|omnisports/i;
