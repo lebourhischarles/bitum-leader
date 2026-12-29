@@ -282,7 +282,7 @@ function weeksToRace(){
 function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
 
 /* ---------- plan de référence (8 semaines), fêtes ---------- */
-const BUILD='1798538666';
+const BUILD='1798538932';
 try{fetch('index.html',{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('bl.rl')){sessionStorage.setItem('bl.rl','1');location.reload()}}).catch(()=>{})}catch(e){}
 const PLAN_START='2026-11-23';
 const PLAN=[
@@ -756,11 +756,11 @@ async function findTracks(c){
   const inRing=(pt,g)=>{let z=false;for(let i=0,k=g.length-1;i<g.length;k=i++){const a=g[i],b=g[k];if((a.lat>pt[1])!==(b.lat>pt[1])&&pt[0]<(b.lon-a.lon)*(pt[1]-a.lat)/(b.lat-a.lat)+a.lon)z=!z}return z};
   const SCH=/\b(école|ecole|collège|college|lycée|lycee|school|scolaire|primaire|maternelle|université|universite|campus|institut|iut|cfa|ifsi)\b/i,STD=/stade|athl|stadium|complexe|piste|omnisports/i;
   for(const R of [6000,12000]){
-    let j;try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q(R)),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw 0;j=await r.json()}catch(e){throw Object.assign(new Error('Recherche de piste indisponible, réessaie dans une minute.'),{user:1})}
+    let j;try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q(R)),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw 0;j=await r.json()}catch(e){throw Object.assign(new Error('Recherche de stade indisponible, réessaie dans une minute.'),{user:1})}
     const el=j.elements||[],sch=el.filter(x=>x.tags&&/^(school|college|university|kindergarten)$/.test(x.tags.amenity||'')||x.tags&&/^(school|college|university|kindergarten)$/.test(x.tags.building||''));
     const rings=[];sch.forEach(x=>{if(x.geometry)rings.push(x.geometry);(x.members||[]).forEach(m=>{if(m.geometry&&m.role!=='inner')rings.push(m.geometry)})});
     const stad=el.filter(x=>x.tags&&x.tags.leisure==='stadium'&&x.center).map(x=>[x.center.lon,x.center.lat]),tr=el.filter(x=>!sch.includes(x)&&x.tags&&(x.tags.leisure==='track'||x.tags.leisure==='pitch'||x.tags.leisure==='stadium')&&!(x.tags.leisure==='stadium'&&!/athletics|running/.test(x.tags.sport||'')));
-    let L=tr.map(x=>{const t=x.tags||{},cc=x.center?[x.center.lon,x.center.lat]:[x.lon,x.lat],nm=[t.name,t.operator,t['name:fr']].filter(Boolean).join(' ');if(cc[0]==null)return null;if(/^(private|no|customers|permit)$/.test(t.access||''))return null;if(SCH.test(nm)||t.school)return null;if(rings.some(g=>inRing(cc,g)))return null;return {c:cc,n:t.name||t.operator||'Stade d’athlétisme',d:km(c,cc),std:STD.test(nm)||t.leisure==='stadium'||stad.some(q=>km(q,cc)<.3)}}).filter(Boolean).sort((a,b)=>a.d-b.d);
+    let L=tr.map(x=>{const t=x.tags||{},cc=x.center?[x.center.lon,x.center.lat]:[x.lon,x.lat],nm=[t.name,t.operator,t['name:fr']].filter(Boolean).join(' ');if(cc[0]==null)return null;if(/^(private|no|customers|permit)$/.test(t.access||''))return null;if(SCH.test(nm)||t.school)return null;if(rings.some(g=>inRing(cc,g)))return null;return {c:cc,n:t.name||t.operator||'Stade',d:km(c,cc),std:STD.test(nm)||t.leisure==='stadium'||stad.some(q=>km(q,cc)<.3)}}).filter(Boolean).sort((a,b)=>a.d-b.d);
     if(L.some(x=>x.std))L=L.filter(x=>x.std);
     const out=[];for(const t of L)if(!out.some(o=>km(o.c,t.c)<.25))out.push(t);
     if(out.length)return out}
@@ -768,12 +768,12 @@ async function findTracks(c){
 async function planPiste(s,en,PR,base,km){
   const sl=slots().find(k=>k.key===rtVal('rt-seance','')),tgt=0,wk=sl?Math.max(0,seanceKm(sl)-4):0;
   const e=en&&en.toLowerCase()!==(s.n||'').toLowerCase()?await orsGeo(en):s;
-  toast('Je cherche une piste d’athlétisme…');const T=(await findTracks(s.c)).slice(0,5);
-  if(!T.length)throw Object.assign(new Error('Aucune piste d’athlétisme trouvée à moins de 12 km.'),{user:1});
-  toast('Je calcule le trajet jusqu’à la piste…');
+  toast('Je cherche un stade…');const T=(await findTracks(s.c)).slice(0,5);
+  if(!T.length)throw Object.assign(new Error('Aucun stade avec piste trouvé à moins de 12 km.'),{user:1});
+  toast('Je calcule le trajet jusqu’au stade…');
   const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps','ferries']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={wk,c:t.c,n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
   let rs=res.filter(Boolean);const ok=rs.filter(r=>r.dist<=9000);if(ok.length)rs=ok;rs=rs.sort((a,b)=>a.dist-b.dist).slice(0,3);
-  if(!rs.length)throw Object.assign(new Error('Impossible de rejoindre une piste à pied depuis ce départ.'),{user:1});
+  if(!rs.length)throw Object.assign(new Error('Impossible de rejoindre un stade à pied depuis ce départ.'),{user:1});
   rs.forEach(r=>{r.climbs=[]});
   S.rprops=rs.map(r=>({...r,start:s.n,km,relief:'piste',tgt:0}));S.ri=0;S.route=S.rprops[0];S.showGpx=false}
 async function planRoute(){
@@ -833,7 +833,7 @@ function paintMap(){
   L.polyline(ll,{color:'#A06BFF',weight:5}).addTo(m);
   L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#34D399',fillOpacity:1}).addTo(m);
   L.circleMarker(ll[ll.length-1],{radius:6,color:'#fff',fillColor:'#FB7185',fillOpacity:1}).addTo(m);
-  if(S.route.piste&&S.route.piste.c)L.circleMarker([S.route.piste.c[1],S.route.piste.c[0]],{radius:11,color:'#fff',weight:3,fillColor:'#FB923C',fillOpacity:1}).addTo(m).bindTooltip('Piste',{permanent:true,direction:'top'});
+  if(S.route.piste&&S.route.piste.c)L.circleMarker([S.route.piste.c[1],S.route.piste.c[0]],{radius:11,color:'#fff',weight:3,fillColor:'#FB923C',fillOpacity:1}).addTo(m).bindTooltip('Stade',{permanent:true,direction:'top'});
   m.fitBounds(L.latLngBounds(ll),{padding:[20,20]});
 }
 function locHelp(){
@@ -856,7 +856,7 @@ function routeCard(){
    (()=>{const t=todayISO(),L=slots().filter(x=>x.date>=t).slice(0,8),cur=rtVal('rt-seance','');return '<label class="f" style="grid-column:1/-1">Séance prévue<select id="rt-seance"><option value="">Aucune, je choisis moi-même</option>'+L.map(x=>'<option value="'+x.key+'"'+(cur===x.key?' selected':'')+'>'+esc(dlabel(x.date)+' · '+x.name+' : '+x.txt)+'</option>').join('')+'</select></label>'+(cur&&L.some(x=>x.key===cur)?'<p class="muted" style="grid-column:1/-1;margin:-4px 0 0">Distance, date et relief réglés pour cette séance. Tu peux les modifier.</p>':'')})()+
    '<label class="f">Distance (km)<input id="rt-km" inputmode="decimal" value="'+esc(rtVal('rt-km','10'))+'"></label>'+
    '<label class="f">Pour le jour<input id="rt-date" type="date" value="'+esc(rtVal('rt-date',''))+'"></label>'+
-   '<label class="f" style="grid-column:1/-1">Lieu de la séance<select id="rt-lieu">'+opt('rt-lieu','route',[['route','Sur route ou chemins'],['piste','Fractionné sur piste d’athlétisme']])+'</select></label>'+
+   '<label class="f" style="grid-column:1/-1">Lieu de la séance<select id="rt-lieu">'+opt('rt-lieu','route',[['route','Sur route ou chemins'],['piste','Fractionné au stade']])+'</select></label>'+
    '<label class="f" style="grid-column:1/-1">Type de sortie<select id="rt-goal">'+opt('rt-goal','endurance',RT_GOALS)+'</select></label>'+
    '<label class="f">Intensité du dénivelé<select id="rt-inten">'+opt('rt-inten','auto',[['auto','Selon le type'],['plat','Plat (moins de 8 m/km)'],['leger','Léger (8 à 15 m/km)'],['modere','Modéré (15 à 25 m/km)'],['fort','Fort (25 à 40 m/km)'],['tres','Très fort (plus de 40 m/km)']])+'</select></label>'+
    '<label class="f">Terrain<select id="rt-terrain">'+opt('rt-terrain','auto',[['auto','Selon le type'],['routes','Routes et trottoirs'],['mixte','Mixte'],['chemins','Chemins et GR']])+'</select></label></div>'+
@@ -868,7 +868,7 @@ function routeCard(){
     h+='<div id="rmap" style="height:280px;border-radius:14px;margin:12px 0;overflow:hidden"></div>'+
      '<div class="sstrip"><div class="t"><b>'+fmtKm(r.dist)+'</b><span>kilomètres</span></div><div class="t"><b>+'+r.asc+' m</b><span>dénivelé positif (estimé)</span></div><div class="t"><b>−'+r.desc+' m</b><span>dénivelé négatif (estimé)</span></div></div>'+
      '<p style="margin:10px 0 0"><span class="pill">'+pp+' % de chemins</span> '+(st>0?'<span class="pill bad">'+st+' % sur départementale ou nationale</span>':'<span class="pill good">Aucune départementale ni nationale</span>')+'</p>'+
-     (r.piste?'<p style="margin:10px 0 0"><span class="pill good">Piste : '+esc(r.piste.n)+'</span></p><div class="sstrip" style="margin-top:8px"><div class="t"><b>'+fmtKm(r.piste.w)+' km</b><span>échauffement jusqu’à la piste</span></div><div class="t"><b>'+fmtKm(r.piste.b)+' km</b><span>retour au calme</span></div></div>'+(()=>{const tr=r.dist/1000,L=r.piste.work?'<p style="margin:8px 0 0"><b>Sur la piste :</b> '+esc(r.piste.work)+'</p>':'',tip=tr<3?'Échauffement court : ajoute du footing et des gammes sur place.':tr>6?'Échauffement long : reste en allure facile.':'Échauffement et retour de bonne longueur.';return L+'<p class="muted" style="margin:6px 0 0">'+(r.piste.wk?'Séance complète : environ '+(tr+r.piste.wk).toFixed(1).replace('.',',')+' km. ':'Les tours de piste s’ajoutent. ')+tip+'</p>'})():'')+
+     (r.piste?'<p style="margin:10px 0 0"><span class="pill good">Stade : '+esc(r.piste.n)+'</span></p><div class="sstrip" style="margin-top:8px"><div class="t"><b>'+fmtKm(r.piste.w)+' km</b><span>échauffement jusqu’au stade</span></div><div class="t"><b>'+fmtKm(r.piste.b)+' km</b><span>retour au calme</span></div></div>'+(()=>{const tr=r.dist/1000,L=r.piste.work?'<p style="margin:8px 0 0"><b>Au stade :</b> '+esc(r.piste.work)+'</p>':'',tip=tr<3?'Échauffement court : ajoute du footing et des gammes sur place.':tr>6?'Échauffement long : reste en allure facile.':'Échauffement et retour de bonne longueur.';return L+'<p class="muted" style="margin:6px 0 0">'+(r.piste.wk?'Séance complète : environ '+(tr+r.piste.wk).toFixed(1).replace('.',',')+' km. ':'Les tours de piste au stade s’ajoutent. ')+tip+'</p>'})():'')+
      (r.climbs&&r.climbs.length&&(r.relief==='cotes'||r.relief==='trail')?'<p style="margin:10px 0 0"><span class="pill good">'+r.climbs.length+' côte'+(r.climbs.length>1?'s':'')+' à répéter</span> meilleure : '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].len)+' m à '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].pct)+' % (+'+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].gain)+' m), vers le km '+fmtKm(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].at)+'</p>':'')+
      '<div style="margin-top:10px">'+rprofile(r)+'</div>'+
      '<div class="row" style="margin-top:12px"><button class="btn" data-act="gpx">Télécharger le GPX</button>'+(u?'<a class="btn ghost" style="text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps</a>':'')+'<button class="btn ghost" data-act="rsave">Programmer</button></div>'+
