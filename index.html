@@ -748,6 +748,26 @@ function climbsOf(co){
 const RT_GOALS=[['endurance','Route / longue distance (marathon)'],['nature','Chemins plats (voies vertes, halage)'],['trail','Trail (dénivelé et sentiers)'],['cotes','Côtes à répétition']];
 const RT_DEF={endurance:{inten:'leger',terr:'routes'},nature:{inten:'plat',terr:'chemins'},trail:{inten:'fort',terr:'chemins'},cotes:{inten:'fort',terr:'mixte'}};
 const RT_INTEN={plat:5,leger:10,modere:20,fort:32,tres:45};
+async function findTracks(c){
+  const q=R=>'[out:json][timeout:20];(nwr["leisure"="track"]["sport"~"running|athletics"](around:'+R+','+c[1]+','+c[0]+');nwr["leisure"="pitch"]["sport"="athletics"](around:'+R+','+c[1]+','+c[0]+');nwr["leisure"="stadium"]["sport"~"athletics"](around:'+R+','+c[1]+','+c[0]+'););out center tags 40;';
+  const km=(a,b)=>Math.hypot((a[0]-b[0])*Math.cos(a[1]*Math.PI/180),a[1]-b[1])*111.2;
+  for(const R of [6000,12000]){
+    let j;try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q(R)),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw 0;j=await r.json()}catch(e){throw Object.assign(new Error('Recherche de piste indisponible, réessaie dans une minute.'),{user:1})}
+    const L=(j.elements||[]).map(x=>{const t=x.tags||{},cc=x.center?[x.center.lon,x.center.lat]:[x.lon,x.lat];return cc[0]!=null?{c:cc,n:t.name||t.operator||'Piste d’athlétisme',d:km(c,cc)}:null}).filter(Boolean).sort((a,b)=>a.d-b.d);
+    const out=[];for(const t of L)if(!out.some(o=>km(o.c,t.c)<.25))out.push(t);
+    if(out.length)return out}
+  return []}
+async function planPiste(s,en,PR,base,km){
+  const sl=slots().find(k=>k.key===rtVal('rt-seance','')),tgt=sl?4000:km*1000;
+  const e=en&&en.toLowerCase()!==(s.n||'').toLowerCase()?await orsGeo(en):s;
+  toast('Je cherche une piste d’athlétisme…');const T=(await findTracks(s.c)).slice(0,5);
+  if(!T.length)throw Object.assign(new Error('Aucune piste d’athlétisme trouvée à moins de 12 km.'),{user:1});
+  toast('Je calcule le trajet jusqu’à la piste…');
+  const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
+  const rs=res.filter(Boolean).sort((a,b)=>Math.abs(a.dist-tgt)-Math.abs(b.dist-tgt)).slice(0,3);
+  if(!rs.length)throw Object.assign(new Error('Impossible de rejoindre une piste à pied depuis ce départ.'),{user:1});
+  rs.forEach(r=>{r.climbs=[]});
+  S.rprops=rs.map(r=>({...r,start:s.n,km,relief:'piste',tgt:0}));S.ri=0;S.route=S.rprops[0];S.showGpx=false}
 async function planRoute(){
   const km=parseFloat(String(rtVal('rt-km','10')).replace(',','.'));if(!(km>0))throw Object.assign(new Error('Indique la distance.'),{user:1});
   const st=(rtVal('rt-start','')||'').trim();if(!st)throw Object.assign(new Error('Indique le départ.'),{user:1});
@@ -755,6 +775,7 @@ async function planRoute(){
   toast('Je cherche l’adresse…');const s=await orsGeo(st);
   let rs=[];
   const base={elevation:true,instructions:false,extra_info:['waytype']};const PR='/v2/directions/'+prof+'/geojson';
+  if(rtVal('rt-lieu','route')==='piste'){await planPiste(s,en,PR,base,km);return}
   if(!en||en.toLowerCase()===st.toLowerCase()){
     toast('Je calcule des boucles sur les chemins…');
     const calls=[1,2,3,4,5,6,7].map(sd=>orsCall(PR,{...base,coordinates:[s.c],options:{round_trip:{length:km*1000,points:3+(sd%3),seed:sd},avoid_features:['steps']}}).then(j=>orsFeat(j.features[0])).catch(e=>{if(e.user&&/clé|Connexion/.test(e.message))throw e;return null}));
@@ -814,7 +835,7 @@ function locHelp(){
 function seanceKm(x){const t=x.txt,m=t.match(/(\d+)\s*×\s*(\d+(?:[.,]\d+)?)\s*(m|km|min)\b(?:[^0-9]*(\d+):(\d+))?/);
   if(m){const n=+m[1],v=parseFloat(m[2].replace(',','.'));let w=0;if(m[3]==='m')w=n*v/1000;else if(m[3]==='km')w=n*v;else{const ps=m[4]?(+m[4])*60+(+m[5]):250;w=n*v*60/ps/1000}return Math.max(6,Math.round((w+4)*2)/2)}
   const mn=t.match(/(\d+)\s*min/);return mn?Math.max(4,Math.round(+mn[1]/5.4*2)/2):8}
-function seancePreset(x){const f=/Fraction/.test(x.name);return {'rt-km':String(seanceKm(x)).replace('.',','),'rt-date':x.date,'rt-goal':f?'endurance':'nature','rt-inten':'plat','rt-terrain':f?'routes':'auto'}}
+function seancePreset(x){const f=/Fraction/.test(x.name);return {'rt-km':String(seanceKm(x)).replace('.',','),'rt-date':x.date,'rt-goal':f?'endurance':'nature','rt-inten':'plat','rt-terrain':f?'routes':'auto','rt-lieu':f?rtVal('rt-lieu','route'):'route'}}
 function routeCard(){
   const r=S.route,saved=S.routes||[];
   const opt=(k,def,list)=>list.map(([v,l])=>'<option value="'+v+'"'+(rtVal(k,def)===v?' selected':'')+'>'+l+'</option>').join('');
@@ -826,6 +847,7 @@ function routeCard(){
    (()=>{const t=todayISO(),L=slots().filter(x=>x.date>=t).slice(0,8),cur=rtVal('rt-seance','');return '<label class="f" style="grid-column:1/-1">Séance prévue<select id="rt-seance"><option value="">Aucune, je choisis moi-même</option>'+L.map(x=>'<option value="'+x.key+'"'+(cur===x.key?' selected':'')+'>'+esc(dlabel(x.date)+' · '+x.name+' : '+x.txt)+'</option>').join('')+'</select></label>'+(cur&&L.some(x=>x.key===cur)?'<p class="muted" style="grid-column:1/-1;margin:-4px 0 0">Distance, date et relief réglés pour cette séance. Tu peux les modifier.</p>':'')})()+
    '<label class="f">Distance (km)<input id="rt-km" inputmode="decimal" value="'+esc(rtVal('rt-km','10'))+'"></label>'+
    '<label class="f">Pour le jour<input id="rt-date" type="date" value="'+esc(rtVal('rt-date',''))+'"></label>'+
+   '<label class="f" style="grid-column:1/-1">Lieu de la séance<select id="rt-lieu">'+opt('rt-lieu','route',[['route','Sur route ou chemins'],['piste','Fractionné sur piste d’athlétisme']])+'</select></label>'+
    '<label class="f" style="grid-column:1/-1">Type de sortie<select id="rt-goal">'+opt('rt-goal','endurance',RT_GOALS)+'</select></label>'+
    '<label class="f">Intensité du dénivelé<select id="rt-inten">'+opt('rt-inten','auto',[['auto','Selon le type'],['plat','Plat (moins de 8 m/km)'],['leger','Léger (8 à 15 m/km)'],['modere','Modéré (15 à 25 m/km)'],['fort','Fort (25 à 40 m/km)'],['tres','Très fort (plus de 40 m/km)']])+'</select></label>'+
    '<label class="f">Terrain<select id="rt-terrain">'+opt('rt-terrain','auto',[['auto','Selon le type'],['routes','Routes et trottoirs'],['mixte','Mixte'],['chemins','Chemins et GR']])+'</select></label></div>'+
@@ -837,6 +859,7 @@ function routeCard(){
     h+='<div id="rmap" style="height:280px;border-radius:14px;margin:12px 0;overflow:hidden"></div>'+
      '<div class="sstrip"><div class="t"><b>'+fmtKm(r.dist)+'</b><span>kilomètres</span></div><div class="t"><b>+'+r.asc+' m</b><span>dénivelé positif (estimé)</span></div><div class="t"><b>−'+r.desc+' m</b><span>dénivelé négatif (estimé)</span></div></div>'+
      '<p style="margin:10px 0 0"><span class="pill">'+pp+' % de chemins</span> '+(st>0?'<span class="pill bad">'+st+' % sur départementale ou nationale</span>':'<span class="pill good">Aucune départementale ni nationale</span>')+'</p>'+
+     (r.piste?'<p style="margin:10px 0 0"><span class="pill good">Piste : '+esc(r.piste.n)+'</span></p><div class="sstrip" style="margin-top:8px"><div class="t"><b>'+fmtKm(r.piste.w)+' km</b><span>échauffement jusqu’à la piste</span></div><div class="t"><b>'+fmtKm(r.piste.b)+' km</b><span>retour au calme</span></div></div>'+(r.piste.work?'<p style="margin:8px 0 0"><b>Sur la piste :</b> '+esc(r.piste.work)+'</p>':'<p class="muted" style="margin:8px 0 0">Les tours de piste s’ajoutent à ces distances.</p>'):'')+
      (r.climbs&&r.climbs.length&&(r.relief==='cotes'||r.relief==='trail')?'<p style="margin:10px 0 0"><span class="pill good">'+r.climbs.length+' côte'+(r.climbs.length>1?'s':'')+' à répéter</span> meilleure : '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].len)+' m à '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].pct)+' % (+'+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].gain)+' m), vers le km '+fmtKm(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].at)+'</p>':'')+
      '<div style="margin-top:10px">'+rprofile(r)+'</div>'+
      '<div class="row" style="margin-top:12px"><button class="btn" data-act="gpx">Télécharger le GPX</button>'+(u?'<a class="btn ghost" style="text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps</a>':'')+'<button class="btn ghost" data-act="rsave">Programmer</button></div>'+
@@ -1153,7 +1176,7 @@ function go(t){if(S.tab!==t)S.openK={};S.tab=t;try{history.replaceState(null,'',
 document.addEventListener('input',e=>{
   const t=e.target;if(!t.id)return;
   if(t.id==='weeks'){S.pred.weeks=+t.value;S.pred.touched=true;$('#wk').textContent=t.value;clearTimeout(input.t);input.t=setTimeout(()=>render(true),120);return}
-  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-goal','rt-inten','rt-terrain','rt-seance','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
+  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-goal','rt-inten','rt-terrain','rt-seance','rt-lieu','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
   if(t.id==='w-hrv'||t.id==='w-rhr'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));d.whoop=d.whoop||{};if(isNaN(v)||v===null)delete d.whoop[t.id==='w-hrv'?'hrv':'rhr'];else d.whoop[t.id==='w-hrv'?'hrv':'rhr']=v;saveDay(S.date);return}
   if(t.id==='w-rec'||t.id==='w-sleep'||t.id==='w-weight'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));if(t.id==='w-rec')d.recovery=isNaN(v)?null:v;if(t.id==='w-sleep')d.sleepH=isNaN(v)?null:v;if(t.id==='w-weight')d.weight=isNaN(v)?null:v;saveDay(S.date)}
 });
