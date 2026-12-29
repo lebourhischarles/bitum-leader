@@ -282,6 +282,8 @@ function weeksToRace(){
 function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
 
 /* ---------- plan de référence (8 semaines), fêtes ---------- */
+const BUILD='1798537798';
+try{fetch('index.html',{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('bl.rl')){sessionStorage.setItem('bl.rl','1');location.reload()}}).catch(()=>{})}catch(e){}
 const PLAN_START='2026-11-23';
 const PLAN=[
 ['8 × 200 m à 3:40 au km, récup 1:30','35 min facile','3 × 6 min à 4:10 au km, récup 2 min'],
@@ -764,7 +766,7 @@ async function planPiste(s,en,PR,base,km){
   if(!T.length)throw Object.assign(new Error('Aucune piste d’athlétisme trouvée à moins de 12 km.'),{user:1});
   toast('Je calcule le trajet jusqu’à la piste…');
   const res=await Promise.all(T.map(t=>orsCall(PR,{...base,coordinates:[s.c,t.c,e.c],options:{avoid_features:['steps','ferries']}}).then(j=>{const r=orsFeat(j.features[0]),cum=cumOf(r.co);let bi=0,bd=1e9;r.co.forEach((c,i)=>{const d=Math.hypot(c[0]-t.c[0],c[1]-t.c[1]);if(d<bd){bd=d;bi=i}});r.piste={c:t.c,n:t.n,w:cum[bi],b:cum[cum.length-1]-cum[bi],work:sl?sl.txt:'',name:sl?sl.name:''};return r}).catch(er=>{if(er.user&&/clé|Connexion/.test(er.message))throw er;return null})));
-  const rs=res.filter(Boolean).sort((a,b)=>Math.abs(a.dist-tgt)-Math.abs(b.dist-tgt)).slice(0,3);
+  let rs=res.filter(Boolean);const ok=rs.filter(r=>r.dist<=9000);if(ok.length)rs=ok;rs=rs.sort((a,b)=>Math.abs(a.dist-tgt)-Math.abs(b.dist-tgt)).slice(0,3);
   if(!rs.length)throw Object.assign(new Error('Impossible de rejoindre une piste à pied depuis ce départ.'),{user:1});
   rs.forEach(r=>{r.climbs=[]});
   S.rprops=rs.map(r=>({...r,start:s.n,km,relief:'piste',tgt:0}));S.ri=0;S.route=S.rprops[0];S.showGpx=false}
