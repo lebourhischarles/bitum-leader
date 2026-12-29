@@ -156,6 +156,9 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(8,6,36,.9)
 ol.steps{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 @media (max-width:360px){.grid3{grid-template-columns:1fr 1fr}.big{font-size:32px}}
 @media (prefers-reduced-motion:no-preference){.card{animation:up .35s ease both}@keyframes up{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+.hx{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,#33249A,#17115A);color:var(--fg);font:600 15px var(--f-body);text-align:left;cursor:pointer}.hx small{display:block;font:500 13px var(--f-body);color:var(--muted);margin-top:2px}.hx:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+.hs{flex:none;width:50px;height:30px;overflow:visible}.hs .h1{fill:var(--hot)}.hs .h2{fill:var(--violet);mix-blend-mode:screen}
+@media (prefers-reduced-motion:no-preference){.hs.go .h1{animation:hxa 1.6s ease-in-out both}.hs.go .h2{animation:hxb 1.6s ease-in-out both}@keyframes hxa{0%{transform:translateX(-14px)}50%{transform:translateX(16px)}}@keyframes hxb{0%{transform:translateX(14px)}50%{transform:translateX(-16px)}}}
 .tcat{font:700 13px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 4px 10px}.tgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .tl{grid-column:span 2;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:104px;padding:13px 12px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(165deg,#1B1665,#110E42);color:var(--fg);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
 .tl.xl{grid-column:span 3;padding:16px;min-height:132px;border-radius:24px;background:linear-gradient(160deg,#33249A,#17115A)}.tl.wide{grid-column:1/-1;min-height:0}
@@ -1245,9 +1248,41 @@ function keysCard(){
    '<p class="muted" style="margin:10px 0 0">Obtenir une clé : <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude</a> · <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://account.heigit.org/manage/key" target="_blank" rel="noopener">OpenRouteService</a>. Sans clé IA, tout marche sauf le coach et la lecture des captures.</p></section>';
 }
 function backupCard(){return '<section class="card"><h2>Sauvegarde<small>tes données</small></h2><p class="muted" style="margin:0 0 10px">Télécharge une copie de toutes tes séances et de ton profil, ou recharge une sauvegarde.</p><div class="row"><button class="btn ghost" data-act="bkexp">Télécharger ma sauvegarde</button></div><label class="f" style="margin-top:12px">Recharger une sauvegarde (.json)<input id="bkfile" type="file" accept=".json,application/json"></label><div class="row" style="margin-top:10px"><button class="btn ghost" data-act="bkimp">Importer</button></div></section>'}
+/* ---------- croisés : compare deux sorties, tout reste dans le téléphone ---------- */
+const HEARTS=go=>{const d='M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.800 12 21 12 21z';return '<svg class="hs'+(go?' go':'')+'" viewBox="0 0 40 24" aria-hidden="true"><g class="h1"><path d="'+d+'"/></g><g class="h2"><path transform="translate(14 0)" d="'+d+'"/></g></svg>'};
+function trackOf(text){
+  const d=new DOMParser().parseFromString(text,'application/xml');if(d.querySelector('parsererror'))return[];
+  const all=(e,t)=>[...e.getElementsByTagName('*')].filter(x=>x.localName===t),one=(e,t)=>{const x=all(e,t)[0];return x?x.textContent:''};
+  let L=all(d,'trkpt').map(e=>[Date.parse(one(e,'time')),+e.getAttribute('lat'),+e.getAttribute('lon')]);
+  if(!L.length)L=all(d,'Trackpoint').filter(e=>one(e,'LatitudeDegrees')).map(e=>[Date.parse(one(e,'Time')),+one(e,'LatitudeDegrees'),+one(e,'LongitudeDegrees')]);
+  return L.filter(q=>q.every(isFinite)).sort((a,b)=>a[0]-b[0]);
+}
+const mBetween=(a,b)=>Math.hypot((a[2]-b[2])*Math.cos(a[1]*Math.PI/180),a[1]-b[1])*111195;
+/* moins de 30 m l'un de l'autre, à 15 s près ; 2 min côte à côte = couru ensemble */
+function crossings(A,B){
+  const at=(T,t)=>{let lo=0,hi=T.length-1;if(t<T[0][0]||t>T[hi][0])return null;while(hi-lo>1){const m=(lo+hi)>>1;if(T[m][0]<=t)lo=m;else hi=m}const a=T[lo],b=T[hi],g=b[0]-a[0];if(g>60000)return null;const k=g?(t-a[0])/g:0;return[t,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]};
+  const out=[];let km=0,prev=null;
+  for(let t=A[0][0];t<=A[A.length-1][0];t+=5000){
+    const p=at(A,t);if(!p){prev=null;continue}if(prev)km+=mBetween(prev,p)/1000;prev=p;
+    let m=1e9;for(let w=-15000;w<=15000;w+=5000){const q=at(B,t+w);if(q)m=Math.min(m,mBetween(p,q))}
+    if(m<=30){const l=out[out.length-1];if(l&&t-l.t1<=60000){l.t1=t;l.m=Math.min(l.m,m)}else out.push({t0:t,t1:t,km,m})}
+  }
+  return out;
+}
+function crossCard(){
+  const X=S.cross||(S.cross={}),nm=(S.form['cx-n']||'').trim()||'l’autre coureur',hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  let h='<button type="button" class="hx" data-act="cross" aria-expanded="'+!!X.open+'">'+HEARTS(X.out&&X.out.length)+'<span>Croisés<small>Version test, à deux</small></span></button>';
+  if(!X.open)return h;
+  const f=(k,l)=>'<label class="f" style="margin-top:10px">'+l+(X[k]?' <span class="pill '+(X[k].t.length>1?'good':'bad')+'" style="justify-self:start;align-self:flex-start">'+(X[k].t.length>1?'prête':'sans GPS')+'</span>':'')+'<input id="cx-'+k+'" type="file"></label>'+(X[k]?'<div class="muted" style="font-size:12px;margin-top:4px;overflow-wrap:anywhere">'+esc(X[k].n)+'</div>':'');
+  h+='<div class="card" style="margin-top:10px"><p class="muted" style="margin:0">Compare deux sorties du même jour. Les fichiers restent dans ton téléphone.</p>'+f('a','Ma sortie')+f('b','Sa sortie')+'<label class="f" style="margin-top:10px">Son prénom<input id="cx-n" value="'+esc(S.form['cx-n']||'')+'" autocomplete="off"></label><button class="btn full" style="margin-top:12px" data-act="crossgo">On s’est croisés ?</button><div aria-live="polite">';
+  if(X.err)h+='<p style="margin:12px 0 0;color:var(--warn)">'+esc(X.err)+'</p>';
+  else if(X.out&&!X.out.length)h+='<p style="margin:12px 0 0">Pas de croisement avec '+esc(nm)+' cette fois.</p>';
+  else if(X.out)h+='<div style="text-align:center;margin:16px 0 4px">'+HEARTS(true).replace('class="hs','style="width:90px;height:54px" class="hs')+'</div>'+X.out.map(o=>{const mn=Math.round((o.t1-o.t0)/60000),to=o.t1-o.t0>=120000;return '<div class="chal"><div class="l"><span>'+(to?'Couru ensemble avec ':'Croisé ')+esc(nm)+'</span><span>'+hm(o.t0)+'</span></div><span class="muted">'+(to?mn+' min côte à côte, à partir du km ':'au km ')+o.km.toFixed(1).replace('.',',')+' de ta sortie</span></div>'}).join('');
+  return h+'</div><details style="margin-top:12px"><summary class="muted" style="cursor:pointer;min-height:40px">Où trouver le fichier ?</summary><p class="muted" style="margin:4px 0 0">Sur ordinateur, dans Garmin Connect : ouvre l’activité, puis la roue en haut à droite, Exporter au format GPX. Ton ami t’envoie le sien.</p></details></div>';
+}
 function vMore(){
   const p=S.profile;
-  return histCard()+keysCard()+backupCard()+
+  return crossCard()+histCard()+keysCard()+backupCard()+
   '<section class="card"><h2>Profil et objectifs</h2><div class="grid2">'+
   setf('p-low','Objectif 10 km, de (m:ss)',fmtT(p.goalLow))+setf('p-high','à (m:ss)',fmtT(p.goalHigh))+setf('p-date','Date de ta course','',p.raceDate,'date')+setf('p-hr','FC max (bpm)',p.hrMax)+setf('p-km','Kilomètres par semaine',p.weeklyKm)+setf('p-kcal','Cible énergie (kcal)',p.kcal)+setf('p-prot','Cible protéines (g)',p.prot)+'</div>'+
   '<label class="f" style="margin-top:10px">Notes pour le coach<textarea id="p-notes" placeholder="Blessures passées, contraintes, préférences">'+esc(p.notes||'')+'</textarea></label><div class="row" style="margin-top:12px"><button class="btn" data-act="saveProfile">Enregistrer</button></div></section>'+
@@ -1275,13 +1310,14 @@ function go(t){if(S.tab!==t)S.openK={};S.tab=t;try{history.replaceState(null,'',
 document.addEventListener('input',e=>{
   const t=e.target;if(!t.id)return;
   if(t.id==='weeks'){S.pred.weeks=+t.value;S.pred.touched=true;$('#wk').textContent=t.value;clearTimeout(input.t);input.t=setTimeout(()=>render(true),120);return}
-  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-goal','rt-inten','rt-terrain','rt-seance','rt-lieu','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
+  if(['rt-start','rt-end','rt-km','rt-reps','rt-avoid','rt-relief','rt-goal','rt-inten','rt-terrain','rt-seance','rt-lieu','rt-date','rt-real','m-label','m-kcal','m-p','m-c','m-f','chatq','cx-n','impctx','race-name','race-date','voice'].includes(t.id))S.form[t.id]=t.value;
   if(t.id==='w-hrv'||t.id==='w-rhr'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));d.whoop=d.whoop||{};if(isNaN(v)||v===null)delete d.whoop[t.id==='w-hrv'?'hrv':'rhr'];else d.whoop[t.id==='w-hrv'?'hrv':'rhr']=v;saveDay(S.date);return}
   if(t.id==='w-rec'||t.id==='w-sleep'||t.id==='w-weight'){const d=getDay(S.date);const v=t.value.trim()===''?null:parseFloat(t.value.replace(',','.'));if(t.id==='w-rec')d.recovery=isNaN(v)?null:v;if(t.id==='w-sleep')d.sleepH=isNaN(v)?null:v;if(t.id==='w-weight')d.weight=isNaN(v)?null:v;saveDay(S.date)}
 });
 function input(){}
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='cx-a'||t.id==='cx-b'){const fl=t.files[0],k=t.id.slice(3);if(!fl)return;fl.text().then(x=>{S.cross[k]={n:fl.name,t:trackOf(x)};S.cross.out=S.cross.err=null;render(true)}).catch(()=>toast('Fichier illisible'));return}
   if(t.id==='rt-seance'){S.form['rt-seance']=t.value;const x=slots().find(k=>k.key===t.value);if(x)Object.assign(S.form,seancePreset(x));render(true);return}
   if(t.id==='rt-same'){S.form['rt-same']=t.checked?'1':'0';render(true)}
   else if(t.id==='ref'){S.pred.ref=t.value;render(true)}
@@ -1295,6 +1331,11 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.type==='checkbox')return;
   const a=b.dataset.act;
   if(a==='tab')return go(b.dataset.k);
+  if(a==='cross'){S.cross.open=!S.cross.open;return render(true)}
+  if(a==='crossgo'){const X=S.cross;X.out=X.err=null;const ok=k=>X[k]&&X[k].t.length>1;
+    if(!X.a||!X.b)X.err='Ajoute les deux sorties d’abord.';else if(!ok('a')||!ok('b'))X.err='Un des fichiers n’a pas de tracé GPS avec les heures.';
+    else if(X.a.t[X.a.t.length-1][0]<X.b.t[0][0]||X.b.t[X.b.t.length-1][0]<X.a.t[0][0])X.err='Ces deux sorties n’ont pas eu lieu au même moment.';
+    else X.out=crossings(X.a.t,X.b.t);return render(true)}
   if(a==='tile'){const k=b.dataset.k;S.openK=S.openK||{};S.openK.tile=S.openK.tile===k?null:k;render(true);const t=[...document.querySelectorAll('.tl')].find(x=>x.dataset.k===k);if(t)t.focus({preventScroll:true});return}
   if(a==='calnav'){const cur=S.calM||((S.runs.find(r=>r.id===S.sel)||S.runs[S.runs.length-1]||{date:todayISO()}).date).slice(0,7);const [y,m]=cur.split('-').map(Number),n=new Date(y,m-1+(+b.dataset.d),1);S.calM=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');render(true);return}
   if(a==='sel'){S.sel=b.dataset.id;S.confirmDel=null;render(true);return}
