@@ -282,7 +282,7 @@ function weeksToRace(){
 function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
 
 /* ---------- plan de référence (8 semaines), fêtes ---------- */
-const BUILD='1798538932';
+const BUILD='1798539392';
 try{fetch('index.html',{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('bl.rl')){sessionStorage.setItem('bl.rl','1');location.reload()}}).catch(()=>{})}catch(e){}
 const PLAN_START='2026-11-23';
 const PLAN=[
@@ -828,7 +828,7 @@ function paintMap(){
   if(!el||!window.L||!S.route||!S.route.co||el.clientWidth<10)return;
   const m=L.map(el,{zoomControl:true});S._map=m;
   const plan=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),topo=L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenTopoMap'});
-  plan.addTo(m);L.control.layers({Plan:plan,Relief:topo}).addTo(m);
+  plan.addTo(m);const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'}),ign=L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{maxZoom:19,attribution:'© IGN'});L.control.layers({Plan:plan,Satellite:sat,'Satellite IGN':ign,Relief:topo}).addTo(m);
   const ll=S.route.co.map(c=>[c[1],c[0]]);
   L.polyline(ll,{color:'#A06BFF',weight:5}).addTo(m);
   L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#34D399',fillOpacity:1}).addTo(m);
@@ -871,7 +871,7 @@ function routeCard(){
      (r.piste?'<p style="margin:10px 0 0"><span class="pill good">Stade : '+esc(r.piste.n)+'</span></p><div class="sstrip" style="margin-top:8px"><div class="t"><b>'+fmtKm(r.piste.w)+' km</b><span>échauffement jusqu’au stade</span></div><div class="t"><b>'+fmtKm(r.piste.b)+' km</b><span>retour au calme</span></div></div>'+(()=>{const tr=r.dist/1000,L=r.piste.work?'<p style="margin:8px 0 0"><b>Au stade :</b> '+esc(r.piste.work)+'</p>':'',tip=tr<3?'Échauffement court : ajoute du footing et des gammes sur place.':tr>6?'Échauffement long : reste en allure facile.':'Échauffement et retour de bonne longueur.';return L+'<p class="muted" style="margin:6px 0 0">'+(r.piste.wk?'Séance complète : environ '+(tr+r.piste.wk).toFixed(1).replace('.',',')+' km. ':'Les tours de piste au stade s’ajoutent. ')+tip+'</p>'})():'')+
      (r.climbs&&r.climbs.length&&(r.relief==='cotes'||r.relief==='trail')?'<p style="margin:10px 0 0"><span class="pill good">'+r.climbs.length+' côte'+(r.climbs.length>1?'s':'')+' à répéter</span> meilleure : '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].len)+' m à '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].pct)+' % (+'+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].gain)+' m), vers le km '+fmtKm(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].at)+'</p>':'')+
      '<div style="margin-top:10px">'+rprofile(r)+'</div>'+
-     '<div class="row" style="margin-top:12px"><button class="btn" data-act="gpx">Télécharger le GPX</button>'+(u?'<a class="btn ghost" style="text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps</a>':'')+'<button class="btn ghost" data-act="rsave">Programmer</button></div>'+
+     '<div class="row" style="margin-top:12px"><button class="btn" data-act="gpx">Télécharger le GPX</button>'+(u?'<a class="btn ghost" style="text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps</a>':'')+(r.co&&r.co.length?'<a class="btn ghost" style="text-decoration:none" href="https://earth.google.com/web/@'+r.co[Math.floor(r.co.length/2)][1].toFixed(5)+','+r.co[Math.floor(r.co.length/2)][0].toFixed(5)+',50a,2500d,35y,0h,0t,0r" target="_blank" rel="noopener">Google Earth</a>':'')+'<button class="btn ghost" data-act="rsave">Programmer</button></div>'+
      '<p class="muted" style="margin:10px 0 0">Le GPX suit exactement le tracé calculé : envoie-le à ta montre ou à Strava. Le lien Google Maps n’est qu’une approximation.</p>';
   }
   if(saved.length)h+='<div class="list" style="margin-top:14px"><b>Parcours programmés</b>'+saved.map(x=>'<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><span><b>'+esc((x.start||'Parcours').split(',')[0])+'</b><br><span class="muted">'+(x.date?esc(dlabel(x.date))+' · ':'')+fmtKm(x.dist)+' km · +'+x.asc+' m</span></span><span class="row" style="flex-wrap:nowrap"><button class="btn ghost sm" data-act="rload" data-id="'+esc(x.id)+'">Voir</button><button class="btn ghost sm" data-act="rdel" data-id="'+esc(x.id)+'" aria-label="Supprimer">×</button></span></div>').join('')+'</div>';
