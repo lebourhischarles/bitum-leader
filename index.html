@@ -291,7 +291,7 @@ const PLAN=[
 ['6 × 500 m à 3:35 au km','45 min facile + 4 lignes droites','3 × 2 km à 4:00 au km'],
 ['8 × 400 m à 3:32 au km','40 min facile','2 × 3 km à 3:58 au km'],
 ['5 × 800 m à 3:40 au km, récup 2 min','45 min facile','4 × 2 km à 3:52 au km'],
-['12 × 400 m à 3:30 au km','45 min facile + 5 lignes droites','3 × 3 km à 3:48 au km'],
+['12 × 400 m à 3:30 au km','45 min facile + 5 lignes droites','3 × 3 km à 3:55 au km'],
 ['6 × 1000 m à 3:45 au km, récup 2 min','40 min facile','2 × 4 km à 3:48 au km, récup 3 min'],
 ['5 × 1000 m à 3:48 au km, récup 1:30','30 min facile + 4 lignes droites','20 min très souple + 3 accélérations']];
 const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
@@ -558,7 +558,7 @@ const pParse=t=>{const m=/à (\d):(\d\d) au km/.exec(t||'');return m?(+m[1])*60+
 function matchMap(){const sl=slots().filter(x=>x.name!=='Footing facile'),res={};
   S.runs.filter(r=>(r.reps||[]).length>=3&&r.date>=PLAN_START).forEach(r=>{let best=null,bd=9;sl.forEach(x=>{const d=Math.abs((dt(x.date)-dt(r.date))/864e5);if(d<bd){bd=d;best=x}});if(best&&bd<=3)res[best.key]=r});return res}
 function offNow(){const mm=matchMap(),sl=slots(),a=[];sl.forEach(x=>{const r=mm[x.key],p=pParse(x.txt);if(r&&p!=null)a.push({d:r.date,o:p-mean(repPaces(r))})});a.sort((x,y)=>x.d<y.d?-1:1);const l=a.slice(-3);return l.length?mean(l.map(x=>x.o)):null}
-function adaptInfo(x,off){const p=pParse(x.txt);if(p==null||off==null||x.date<todayISO()||slotDone(x))return{txt:x.txt,ch:false};
+function adaptInfo(x,off){if(x.key===TEST_KEY)return{txt:x.txt,ch:false};const p=pParse(x.txt);if(p==null||off==null||x.date<todayISO()||slotDone(x))return{txt:x.txt,ch:false};
   const np=Math.max(x.name==='Fractionné long'?222:200,Math.round(p-Math.max(-8,Math.min(10,off))*.5));if(np===p)return{txt:x.txt,ch:false};
   return{txt:x.txt.replace(/à \d:\d\d au km/,'à '+fmtT(np)+' au km'),ch:true,from:p,to:np}}
 function programme(g){
@@ -715,6 +715,19 @@ function trends(){
     o[k]={n,a,sc,d,st:d==null?'none':d>=3?'up':d<=-3?'down':'flat'}}
   return o;
 }
+/* test du 2 janvier : 3 × 3 km, donne le chrono à viser le jour J */
+const TEST_KEY='S6-2',TEST_DAY='2027-01-02',TEST_P=235;
+function testBox(){
+  const t=todayISO();if(S.profile.raceDate!=='2027-01-17'||t>'2027-01-17')return '';
+  const r=S.runs.find(x=>x.date>='2027-01-01'&&x.date<='2027-01-04'&&(x.reps||[]).filter(q=>q.distM>=2700).length>=2);
+  const li=(c,a,b)=>'<div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:6px"><span>'+a+'</span><b style="color:var(--'+c+');white-space:nowrap">'+b+'</b></div>';
+  let b;
+  if(r){const p=repPaces({reps:r.reps.filter(q=>q.distM>=2700)}),a=mean(p),fade=p[p.length-1]-p[0],ok=p.length>=3&&a<=TEST_P+2&&fade<=5;
+    b='<div style="font-size:14px;margin-top:6px">'+p.length+' × 3 km à '+fmtT(a)+' au km. '+(ok?'Test réussi.':'Test pas tout à fait tenu.')+'</div>'+li(ok?'good':'warn','À viser le 17 janvier',ok?'39:00':'39:30');
+  }else if(t>'2027-01-04')return '';
+  else b='<div style="font-size:14px;margin-top:4px">3 × 3 km à '+fmtT(TEST_P)+' au km, récup 2 min 30.</div>'+li('good','Les 3 tenus sans ralentir','vise 39:00')+li('warn','Tu ralentis','vise 39:30');
+  return '<div style="border:1px solid var(--violet);border-radius:14px;padding:12px 14px;margin-top:12px"><b style="font:700 16px var(--f-display)">Ton test : samedi 2 janvier</b>'+b+'</div>';
+}
 function trendCard(){
   const T=trends(),W={cardio:.3,aero:.5,ana:.2},ks=Object.keys(W),ok=ks.filter(k=>T[k].n);if(!ok.length)return '';
   const ST={up:['good','Tu t’améliores','M12 19V5M5 12l7-7 7 7'],down:['bad','Tu régresses','M12 5v14M5 12l7 7 7-7'],flat:['blue','Stable','M5 12h14M13 6l6 6-6 6'],none:['muted','Pas assez de séances','M6 12h12']};
@@ -727,12 +740,12 @@ function trendCard(){
   const gp=(S.profile.goalHigh||2280)/10,hr=S.profile.hrMax||202,lp=k=>T[k].a[T[k].a.length-1].p;
   const todo={
     cardio:()=>T.cardio.sc>=90?'Continue tes footings faciles.':'1 à 2 footings de 45 min par semaine, très faciles, sous '+Math.round(hr*.72)+' bpm.',
-    aero:()=>T.aero.sc>=95?'Garde 1 fractionné long par semaine.':'1 fois par semaine : 3 × 2 km à '+fmtT(Math.max(gp,lp('aero')-3))+' au km, sans ralentir à la fin.',
+    aero:()=>/vise 39:30/.test(testBox())?'Réussir ton test de samedi, sans ralentir à la fin.':T.aero.sc>=95?'Garde 1 fractionné long par semaine.':'1 fois par semaine : 3 × 2 km à '+fmtT(Math.max(gp,lp('aero')-3))+' au km, sans ralentir à la fin.',
     ana:()=>T.ana.sc>=90?'Rien à ajouter : garde 1 séance courte par semaine.':'1 fois par semaine : 8 × 400 m à '+fmtT(Math.max(gp-18,lp('ana')-2))+' au km.'};
   const bv=baseVdot(),n10=bv?timeFor(bv,10000):null,gap=n10?Math.round(n10-gp*10):0;
   const real=n10?'<div style="background:var(--surface2);border-radius:14px;padding:12px 14px;margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="muted">10 km aujourd’hui, estimé</span><b style="font:800 20px var(--f-display)">'+fmtT(n10)+'</b></div><div style="font-size:14px;margin-top:4px">'+(gap<=0?'Objectif '+fmtT(gp*10)+' à ta portée.':'Il manque '+Math.ceil(gap/10)+' s au km pour '+fmtT(gp*10)+(gap>45?' : objectif ambitieux.':' : jouable.'))+'</div></div>':'';
   const C=326.7;
-  let h='<section class="card" id="trend"><h2>Est-ce que je progresse ?<small>90 jours</small></h2><div style="display:flex;align-items:center;gap:16px"><svg viewBox="0 0 130 130" width="112" height="112" style="flex:none" role="img" aria-label="Score '+sc+' sur 100"><circle cx="65" cy="65" r="52" fill="none" stroke="var(--line)" stroke-width="11"/><circle cx="65" cy="65" r="52" fill="none" stroke="var(--'+G[0]+')" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-sc/100)).toFixed(1)+'" transform="rotate(-90 65 65)"/><text x="65" y="73" text-anchor="middle" style="fill:var(--fg);font:800 36px var(--f-display)">'+sc+'</text><text x="65" y="92" text-anchor="middle" style="fill:var(--muted);font:500 12px var(--f-body)">/ 100</text></svg><div style="min-width:0;color:var(--'+G[0]+')"><div style="display:flex;align-items:center;gap:8px;font:800 21px/1.15 var(--f-display)">'+arrow(st,26)+'<span>'+G[1]+'</span></div>'+(d==null?'':'<div style="font:700 15px var(--f-display);margin-top:6px">'+(d===0?'même niveau':sg(d))+'</div>')+'<div class="muted">par rapport à tes séances d’avant</div></div></div>'+real;
+  let h='<section class="card" id="trend"><h2>Est-ce que je progresse ?<small>90 jours</small></h2><div style="display:flex;align-items:center;gap:16px"><svg viewBox="0 0 130 130" width="112" height="112" style="flex:none" role="img" aria-label="Score '+sc+' sur 100"><circle cx="65" cy="65" r="52" fill="none" stroke="var(--line)" stroke-width="11"/><circle cx="65" cy="65" r="52" fill="none" stroke="var(--'+G[0]+')" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-sc/100)).toFixed(1)+'" transform="rotate(-90 65 65)"/><text x="65" y="73" text-anchor="middle" style="fill:var(--fg);font:800 36px var(--f-display)">'+sc+'</text><text x="65" y="92" text-anchor="middle" style="fill:var(--muted);font:500 12px var(--f-body)">/ 100</text></svg><div style="min-width:0;color:var(--'+G[0]+')"><div style="display:flex;align-items:center;gap:8px;font:800 21px/1.15 var(--f-display)">'+arrow(st,26)+'<span>'+G[1]+'</span></div>'+(d==null?'':'<div style="font:700 15px var(--f-display);margin-top:6px">'+(d===0?'même niveau':sg(d))+'</div>')+'<div class="muted">par rapport à tes séances d’avant</div></div></div>'+real+testBox();
   h+=ks.map(k=>{const t=T[k],q=t.n&&t.n<4&&(t.st==='up'||t.st==='down')?(t.st==='up'?['good','En hausse']:['warn','En baisse']):ST[t.n?t.st:'none'];return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b style="font:700 16px var(--f-display)">'+N[k][0]+'</b><div style="display:flex;align-items:center;gap:5px;color:var(--'+q[0]+');font-size:13px;font-weight:600;margin-top:2px">'+arrow(t.n?t.st:'none',15)+'<span>'+q[1]+(t.d?' '+sg(t.d):'')+'</span></div></div>'+spark(t.a,q[0])+'<b style="font:800 26px var(--f-display);min-width:48px;text-align:right;font-variant-numeric:tabular-nums">'+(t.n?t.sc:'–')+'</b></div><div class="muted" style="font-size:12px;margin-top:4px">'+N[k][1]+(t.n>1&&t.n<4?' · '+t.n+' séances seulement, à confirmer':'')+'</div>'+(t.n?'<div style="font-size:14px;margin-top:6px"><b>À faire :</b> '+todo[k]()+'</div>':'')+'</div>'}).join('');
   return h+'<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;min-height:32px">Comment lire mon score ?</summary><p class="muted" style="margin:4px 0 0">En aérobie et anaérobie, 100 veut dire que tes répétitions sont à l’allure de ton objectif de '+fmtT(S.profile.goalHigh)+'. En cardio, plus tu avances à chaque battement, plus le score monte. Je compare tes dernières séances à celles d’avant : 3 points d’écart ou plus, ça monte ou ça baisse. Le vent, les côtes, la chaleur et la fatigue peuvent faire baisser une séance.</p></details></section>';
 }
