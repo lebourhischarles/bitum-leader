@@ -282,7 +282,7 @@ function weeksToRace(){
 function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
 
 /* ---------- plan de référence (8 semaines), fêtes ---------- */
-const BUILD='1798538128';
+const BUILD='1798538365';
 try{fetch('index.html',{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('bl.rl')){sessionStorage.setItem('bl.rl','1');location.reload()}}).catch(()=>{})}catch(e){}
 const PLAN_START='2026-11-23';
 const PLAN=[
@@ -755,7 +755,9 @@ async function findTracks(c){
   const km=(a,b)=>Math.hypot((a[0]-b[0])*Math.cos(a[1]*Math.PI/180),a[1]-b[1])*111.2;
   for(const R of [6000,12000]){
     let j;try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q(R)),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw 0;j=await r.json()}catch(e){throw Object.assign(new Error('Recherche de piste indisponible, réessaie dans une minute.'),{user:1})}
-    const L=(j.elements||[]).map(x=>{const t=x.tags||{},cc=x.center?[x.center.lon,x.center.lat]:[x.lon,x.lat];return cc[0]!=null?{c:cc,n:t.name||t.operator||'Piste d’athlétisme',d:km(c,cc)}:null}).filter(Boolean).sort((a,b)=>a.d-b.d);
+    const SCH=/\b(école|ecole|collège|college|lycée|lycee|school|scolaire|primaire|maternelle|université|universite|campus|institut|iut|cfa|ifsi)\b/i,STD=/stade|athl|stadium|complexe|piste|omnisports/i;
+    let L=(j.elements||[]).map(x=>{const t=x.tags||{},cc=x.center?[x.center.lon,x.center.lat]:[x.lon,x.lat],nm=[t.name,t.operator,t['name:fr']].filter(Boolean).join(' ');if(cc[0]==null)return null;if(/^(private|no|customers|permit)$/.test(t.access||''))return null;if(SCH.test(nm)||t.school||t.amenity==='school'||t.amenity==='college')return null;return {c:cc,n:t.name||t.operator||'Stade d’athlétisme',d:km(c,cc),std:STD.test(nm)||t.leisure==='stadium'||/athletics/.test(t.sport||'')&&x.type!=='node'&&t.leisure!=='track'}}).filter(Boolean).sort((a,b)=>a.d-b.d);
+    if(L.some(x=>x.std))L=L.filter(x=>x.std);
     const out=[];for(const t of L)if(!out.some(o=>km(o.c,t.c)<.25))out.push(t);
     if(out.length)return out}
   return []}
