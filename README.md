@@ -1,0 +1,8 @@
+# Bitum Leader
+
+- Racine : version publique, figée. Ne la modifier que lorsque Charles demande de publier.
+- `beta/` : version test de Charles. Toutes les nouveautés vont ici d'abord.
+
+Les deux versions utilisent le même compte et les mêmes données : ne pas changer le format des données sans garder la version publique compatible.
+
+Publier : mettre à jour `BUILD` dans `beta/index.html`, puis copier `index.html`, `shim.js` et `config.js` de `beta/` vers la racine. Ne pas copier `manifest.webmanifest` ni `icon.png`, propres à chaque version.
