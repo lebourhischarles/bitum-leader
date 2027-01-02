@@ -294,7 +294,7 @@ function weeksToRace(){
 function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
 
 /* ---------- plan de référence (8 semaines), fêtes ---------- */
-const BUILD='1798891493';
+const BUILD='1798896898';
 try{fetch('index.html',{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('bl.rl')){sessionStorage.setItem('bl.rl','1');location.reload()}}).catch(()=>{})}catch(e){}
 const PLAN_START='2026-11-23';
 const PLAN=[

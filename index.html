@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bitum Leader">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* même fichier pour les deux versions : le dossier beta affiche le repère TEST */if(/\/beta\//.test(location.pathname)){document.documentElement.classList.add('beta');document.querySelector('meta[name="apple-mobile-web-app-title"]').content='Bitum Test'}</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -160,6 +161,7 @@ ol.steps{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap
 .hx{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,#33249A,#17115A);color:var(--fg);font:600 15px var(--f-body);text-align:left;cursor:pointer}.hx small{display:block;font:500 13px var(--f-body);color:var(--muted);margin-top:2px}.hx:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
 .hs{flex:none;width:50px;height:30px;overflow:visible}.hs .h1{fill:var(--hot)}.hs .h2{fill:var(--violet);mix-blend-mode:screen}
 @media (prefers-reduced-motion:no-preference){.hs.go .h1{animation:hxa 1.6s ease-in-out both}.hs.go .h2{animation:hxb 1.6s ease-in-out both}@keyframes hxa{0%{transform:translateX(-14px)}50%{transform:translateX(16px)}}@keyframes hxb{0%{transform:translateX(14px)}50%{transform:translateX(-16px)}}}
+html.beta body::after{content:'VERSION TEST';position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;z-index:50;padding:4px 9px;border-radius:99px;background:var(--warn);color:#05051B;font:700 11px var(--f-body);pointer-events:none}
 .tcat{font:700 13px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 4px 10px}.tgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .tl{grid-column:span 2;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:104px;padding:13px 12px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(165deg,#1B1665,#110E42);color:var(--fg);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
 .tl.xl{grid-column:span 3;padding:16px;min-height:132px;border-radius:24px;background:linear-gradient(160deg,#33249A,#17115A)}.tl.wide{grid-column:1/-1;min-height:0}
@@ -292,7 +294,7 @@ function weeksToRace(){
 function initWeeks(){if(!S.pred.touched){const w=weeksToRace();if(w)S.pred.weeks=Math.min(40,w)}}
 
 /* ---------- plan de référence (8 semaines), fêtes ---------- */
-const BUILD='1798568540';
+const BUILD='1798896898';
 try{fetch('index.html',{cache:'reload'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('bl.rl')){sessionStorage.setItem('bl.rl','1');location.reload()}}).catch(()=>{})}catch(e){}
 const PLAN_START='2026-11-23';
 const PLAN=[
@@ -775,27 +777,45 @@ function trendCard(){
   h+='<p class="muted" style="border-top:1px solid var(--line);margin:12px 0 0;padding-top:12px"><b>Comment lire mon score ?</b><br>En aérobie et anaérobie, 100 veut dire que tes répétitions sont à l’allure de ton objectif de '+fmtT(S.profile.goalHigh)+'. En cardio, plus tu avances à chaque battement, plus le score monte. Je compare tes dernières séances à celles d’avant : 3 points d’écart ou plus, ça monte ou ça baisse. Le vent, les côtes, la chaleur et la fatigue peuvent faire baisser une séance.</p>';
   return{main:fold('Ma progression',sc,'/ 100',arrow(st,16)+'<span>'+G[1]+'</span>',G[0],h),subs};
 }
+/* tuiles de la prépa */
+function prepTiles(tenu,cette,dg){
+  const today=todayISO(),hrt='<div style="border-top:1px solid var(--line);margin:14px 0"></div>',p0='<p style="margin:0;font-size:15px">',out=[];
+  out.push({...tenu,body:tenu.body+weekChart()+hrt+cette.body+hrt+prepCard(dg).body});
+  const nx=slots().filter(x=>x.date>=today&&!slotDone(x)),n=nx[0];
+  if(n){const m=n.txt.match(/^(\d+) × (\d+) (km|min|m)\b/),e=n.txt.match(/^(\d+) min/),pa=n.txt.match(/à (\d:\d\d)/),d=Math.round((dt(n.date)-dt(today))/864e5),w=d===0?'Auj.':d===1?'Demain':DOW[dt(n.date).getDay()]+' '+dt(n.date).getDate();
+    out.push(fold('Prochaine',m?((x=>x.length>5?'<span style="font-size:.76em">'+x+'</span>':x)(m[1]+'×'+m[2])):e?e[1]:'–',m?(m[3]==='m'?'':m[3]):e?'min':'',w+(pa?' à '+pa[1]:', facile'),'blue',nx.slice(0,3).map((x,i)=>'<div class="plan"><div class="dd"><small>'+DOW[dt(x.date).getDay()]+'</small>'+dt(x.date).getDate()+'</div><p><b>'+esc(x.name)+'</b><br>'+esc(x.txt)+'</p></div>').join('')));
+  }else out.push(fold('Prochaine','–','','Prépa finie','good',p0+'Toutes les séances prévues sont passées.</p>'));
+  const wk=weekRange(),wr=S.runs.filter(r=>wk.includes(r.date)&&r.distKm>0),km=wr.reduce((a,r)=>a+r.distKm,0),g=S.profile.weeklyKm||35,left=Math.ceil(g-km);
+  out.push(fold('Km semaine',Math.round(km),'/ '+g,left>0?'Encore '+left+' km':'Objectif atteint',left>0?'blue':'good','<div class="bar'+(left>0?'':' ok')+'"><i style="width:'+Math.min(100,Math.round(km/g*100))+'%"></i></div>'+(wr.length?wr.map(r=>'<div class="l" style="display:flex;justify-content:space-between;gap:8px;margin-top:10px"><span>'+esc(r.title||'Séance')+', '+esc(dlabel(r.date))+'</span><b>'+r.distKm.toFixed(1).replace('.',',')+' km</b></div>').join(''):'<p class="muted" style="margin:10px 0 0">Pas encore de course cette semaine.</p>')));
+  const last=S.runs[S.runs.length-1],v=last&&verdict(last);
+  out.push(fold('Dernière',v?v.score:'–',v?'/ 100':'',v?v.label:'Pas de note',v?v.cls:'muted',last?'<p class="muted" style="margin:0 0 10px">'+esc(last.title||'Séance')+', '+esc(dlong(last.date))+'</p>'+runCard(last,false):p0+'Aucune séance enregistrée.</p>'));
+  const ses=dg.ses,sp=ses?(a=>Math.round(Math.max(...a)-Math.min(...a)))(repPaces(ses)):null;
+  out.push(fold('Régularité',sp==null?'–':sp,sp==null?'':'s',sp==null?'À mesurer':sp<=6?'Bien tenue':sp<=10?'Correcte':'À travailler',sp==null?'muted':sp<=6?'good':sp<=10?'blue':'warn',ses?'<p class="muted" style="margin:0 0 10px">'+esc(ses.title||'Séance')+', '+esc(dlong(ses.date))+'</p>'+repBars(ses)+'<p style="margin:10px 0 0;font-size:14px">'+sp+' s au km entre ta répétition la plus rapide et la plus lente. Vise 6 s ou moins : pars un peu moins vite sur les premières.</p>':p0+'Il faut un fractionné d’au moins 3 répétitions sur les 28 derniers jours.</p>'));
+  const ds=[];for(let i=6;i>=0;i--){const q=new Date();q.setDate(q.getDate()-i);const k=iso(q),h=(S.days[k]||{}).sleepH;if(h!=null)ds.push({k,h:+h})}
+  const hm=x=>{const t=Math.round(x*60);return Math.floor(t/60)+'h'+pad(t%60)},av=ds.length?mean(ds.map(x=>x.h)):null;
+  out.push(fold('Sommeil',av==null?'–':hm(av),'',av==null?'À noter':av>=7.5?'Très bien':'Vise 7h30',av==null?'muted':av>=7.5?'good':'warn',ds.length?ds.map(x=>'<div class="chal"><div class="l"><span>'+esc(dlong(x.k))+'</span><span>'+hm(x.h)+'</span></div><div class="bar'+(x.h>=7.5?' ok':'')+'"><i style="width:'+Math.min(100,Math.round(x.h/9*100))+'%"></i></div></div>').join('')+'<p class="muted" style="margin:8px 0 0">Moyenne des nuits notées sur 7 jours ('+ds.length+' sur 7).</p>':p0+'Note ton sommeil dans l’onglet Nutrition pour voir ta moyenne.</p>'));
+  return out;
+}
 function vCoach(){
   if(!S.loaded.runs)return '<div class="card"><div class="empty"><b>Chargement de tes données…</b>'+(S.slow?'Connexion lente. Les données arrivent dès que le stockage répond.':'')+'</div></div>';
-  const last=S.runs[S.runs.length-1],ch=challenges(),plan=nextPlan2(),dg=diagnose(),miss=slots().filter(x=>x.date<todayISO()&&!slotDone(x));
-  const sl=slots(),full=PLAN.filter((w,i)=>{const x=sl.filter(q=>q.w===i);return x.length&&x.every(slotDone)}).length,cw=ch.list.filter(c=>c.m&&c.v>=c.m).length,pd=plan.filter(p=>p.done).length;
-  const T=trendCard(),[tenu,proj,obj]=widgets(dg),pc=prepCard(dg),ou=progressCard(dg);
+  const last=S.runs[S.runs.length-1],plan=nextPlan2(),dg=diagnose(),miss=slots().filter(x=>x.date<todayISO()&&!slotDone(x));
+  const T=trendCard(),[tenu,proj]=widgets(dg);
   let h='';
-  const sem=fold('8 semaines',full,'/ 8',full>1?'complètes':'complète',full?'good':'muted',weekChart()+'<div style="border-top:1px solid var(--line);margin:14px 0"></div>'+pc.body);
   if(!DB)h+='<div class="card"><div class="empty"><b>Stockage indisponible</b>Ouvre l’app depuis ton compte Claude pour enregistrer tes séances.</div></div>';
   if(false){
     h+='<section class="card"><details open><summary style="cursor:pointer;min-height:40px;font:700 17px var(--f-display)">Dernière séance : '+esc(last.title||'Séance')+' <small class="muted">'+esc(dlong(last.date))+'</small></summary>'+runCard(last,true)+'</details></section>';
   }else{
     
   }
-  const defis=fold('Défis',cw,'/ '+ch.list.length,ch.xp+' points',cw===ch.list.length?'good':'blue',ch.list.map(c=>{const pc=c.m?Math.min(100,Math.round(c.v/c.m*100)):0;return '<div class="chal"><div class="l"><span>'+c.n+'</span><span>'+c.v+' / '+c.m+c.u+'</span></div><div class="bar'+(pc>=100?' ok':'')+'"><i style="width:'+pc+'%"></i></div></div>'}).join(''));
+  const pd=plan.filter(p=>p.done).length;
   const cette=fold('Semaine',pd,'/ '+plan.length,miss.length?miss.length+' en retard':'Aucun retard',miss.length?'warn':'good','<p class="muted" style="margin:0 0 6px">'+(miss.length?miss.length+' séance'+(miss.length>1?'s':'')+' en retard. À gauche le programme à tenir, à droite en violet ce qu’il faut ajouter pour rattraper.':'Aucun retard. À gauche le programme, à droite en violet ce qu’il faudrait ajouter.')+'</p>'+plan.map(p=>'<div class="plan'+(p.done?' done':'')+'"><div class="dd"><small>'+p.dow+'</small>'+p.day+'</div><p style="flex:1;min-width:0">'+esc(p.txt)+(p.done?' <span class="pill good">fait</span>':'')+'</p><p style="flex:1;min-width:0;margin:0;padding-left:10px;border-left:2px solid var(--violet);color:var(--violet);font-size:13px">'+esc(catchTxt(p.s,miss))+'</p></div>').join(''));
   const quest=fold('Pose ta question au coach','','','','',
     '<div class="chat" id="chat">'+S.chat.map(m=>'<div class="bub '+(m.role==='user'?'u':'a')+'">'+esc(m.content)+'</div>').join('')+'</div>'+
     '<div class="say" data-out="chat" '+(S.busy.chat?'':'hidden')+'>'+esc(S.out.chat||'')+'</div>'+
     '<div class="chips" style="margin:10px 0">'+['Que travailler cette semaine ?','Suis-je dans les temps pour 38:00 ?','Que manger avant ma prochaine séance ?'].map(q=>'<button class="chip" data-act="quick" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>'+
     '<div class="row" style="flex-wrap:nowrap"><input id="chatq" placeholder="Écris au coach" value="'+esc(S.form.chatq||'')+'" autocomplete="off"><button class="btn" data-act="chat" data-busy="chat" '+(SAMPLE?'':'disabled')+'>Envoyer</button></div>');
-  return tiles('Ma performance',[['xl',[proj,T.main]]].concat(T.subs.length?[['',T.subs]]:[]))+tiles('Ma prépa',[['',[tenu,cette,sem]],['',[obj,defis].concat(ou?[ou]:[])]])+h+tiles('Mon coach',[['wide',[quest]]]);
+  const P=prepTiles(tenu,cette,dg);
+  return tiles('Ma performance',[['xl',[proj,T.main]]].concat(T.subs.length?[['',T.subs]]:[]))+tiles('Ma prépa',[['',P.slice(0,3)],['',P.slice(3)]])+h+tiles('Mon coach',[['wide',[quest]]]);
 }
 
 /* ---------- parcours : calcul sur les vrais chemins (OpenRouteService) ---------- */
@@ -870,7 +890,111 @@ async function planPiste(s,en,PR,base,km){
   if(!rs.length)throw Object.assign(new Error('Impossible de rejoindre un stade à pied depuis ce départ.'),{user:1});
   rs.forEach(r=>{r.climbs=[]});
   S.rprops=rs.map(r=>({...r,start:s.n,km,relief:'piste',tgt:0}));S.ri=0;S.route=S.rprops[0];S.showGpx=false}
+/* ---------- sentiers balisés GR et GR de Pays : tuiles de gr/ (extrait OpenStreetMap, toute la France) ---------- */
+const GRB=/\/beta\//.test(location.pathname)?'../gr/':'gr/',GRC={};
+async function grJson(f){if(!GRC[f]){const r=await fetch(GRB+f+'.json');if(!r.ok)throw 0;GRC[f]=await r.json()}return GRC[f]}
+function grDec(t){const o=[];let i=0,a=0,b=0;const v=()=>{let r=0,h=0,c;do{c=t.charCodeAt(i++)-63;r|=(c&31)<<h;h+=5}while(c>=32);return r&1?~(r>>1):r>>1};while(i<t.length){a+=v();b+=v();o.push([b,a])}return o}
+const grBox=(pts,m)=>{const la=pts.map(c=>c[1]),lo=pts.map(c=>c[0]),d=m/111200,e=d/Math.cos(rad(la[0]));return [Math.min(...lo)-e,Math.min(...la)-d,Math.max(...lo)+e,Math.max(...la)+d]};
+async function grWays(b){
+  let L;
+  try{const ix=await grJson('index'),T=ix.t,ok=new Set(ix.f),fs=[];for(let x=Math.floor(b[0]/T);x<=Math.floor(b[2]/T);x++)for(let y=Math.floor(b[1]/T);y<=Math.floor(b[3]/T);y++)if(ok.has(x+'_'+y))fs.push(x+'_'+y);L=await Promise.all(fs.map(grJson))}
+  catch(e){throw Object.assign(new Error('Carte des sentiers GR indisponible. Vérifie internet et réessaie.'),{user:1})}
+  const seen=new Set(),out=[];
+  for(const t of L)for(const w of t.w){if(seen.has(w[2]))continue;seen.add(w[2]);const P=w.P||(w.P=grDec(w[2]));if(P.some(q=>q[0]>=b[0]*1e5&&q[0]<=b[2]*1e5&&q[1]>=b[1]*1e5&&q[1]<=b[3]*1e5))out.push({n:w[0].map(i=>t.n[i]),k:w[1],P})}
+  return out}
+function grGraph(W){
+  const id=new Map(),co=[],adj=[],node=q=>{const k=q[0]+','+q[1];let i=id.get(k);if(i==null){i=co.length;id.set(k,i);co.push([q[0]/1e5,q[1]/1e5]);adj.push([])}return i};
+  const link=(a,b,w)=>{if(a===b)return;const l=hav(co[a],co[b]);adj[a].push([b,l,w]);adj[b].push([a,l,w])};
+  W.forEach((w,wi)=>{for(let i=1;i<w.P.length;i++)link(node(w.P[i-1]),node(w.P[i]),wi)});
+  const G={W,co,adj,grid:new Map()};
+  const cell=c=>Math.floor(c[0]*500)+','+Math.floor(c[1]*500);co.forEach((c,i)=>{const k=cell(c);(G.grid.get(k)||G.grid.set(k,[]).get(k)).push(i)});
+  const comps=()=>{const cp=new Int32Array(co.length).fill(-1);let n=0;for(let i=0;i<co.length;i++){if(cp[i]>=0)continue;const st=[i];cp[i]=n;while(st.length)for(const e of adj[st.pop()])if(cp[e[0]]<0){cp[e[0]]=n;st.push(e[0])}n++}G.cp=cp;G.nc=n};
+  comps();
+  /* petits trous de balisage (moins de 60 m) : on relie les bouts */
+  const ends=[];adj.forEach((a,i)=>{if(a.length===1)ends.push(i)});
+  for(const i of ends){const x=Math.floor(co[i][0]*500),y=Math.floor(co[i][1]*500);let b=-1,bd=60;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(const j of G.grid.get((x+u)+','+(y+v))||[])if(G.cp[j]!==G.cp[i]){const d=hav(co[i],co[j]);if(d<bd){bd=d;b=j}}if(b>=0)link(i,b,-1)}
+  comps();return G}
+function grDij(G,src,pen){
+  const n=G.co.length,D=new Float64Array(n).fill(Infinity),from=new Int32Array(n).fill(-1),via=new Array(n),H=[[0,src]];D[src]=0;
+  const up=()=>{let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}},pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let a=2*i+1;if(a>=H.length)break;if(a+1<H.length&&H[a+1][0]<H[a][0])a++;if(H[i][0]<=H[a][0])break;[H[a],H[i]]=[H[i],H[a]];i=a}}return r};
+  while(H.length){const [d,i]=pop();if(d>D[i])continue;for(const e of G.adj[i]){const c=d+e[1]*(pen&&pen.has(Math.min(i,e[0])+'-'+Math.max(i,e[0]))?3:1);if(c<D[e[0]]){D[e[0]]=c;from[e[0]]=i;via[e[0]]=e;H.push([c,e[0]]);up()}}}
+  return {D,from,via}}
+function grPath(G,T,to){
+  const ns=[to],nm={};let d=0,st=0,rd=0,pt=0;const keys=new Set();
+  for(let i=to;T.from[i]>=0;i=T.from[i]){const e=T.via[i],w=e[2]>=0?G.W[e[2]]:{n:[],k:1};d+=e[1];if(w.k===0)pt+=e[1];else{rd+=e[1];if(w.k===2)st+=e[1]}w.n.forEach(x=>nm[x]=(nm[x]||0)+e[1]);keys.add(Math.min(i,T.from[i])+'-'+Math.max(i,T.from[i]));ns.push(T.from[i])}
+  ns.reverse();return {co:ns.map(i=>G.co[i].slice()),dist:d,pt,rd,st,nm,keys}}
+const grRev=l=>({...l,co:l.co.slice().reverse()});
+function grJoin(legs){
+  const r={co:[],dist:0},nm={};let pt=0,rd=0,st=0,gr=0;
+  for(const l of legs){if(!l.co.length)continue;const o=r.co[r.co.length-1],c=o&&hav(o,l.co[0])<1?l.co.slice(1):l.co;r.co=r.co.concat(c);r.dist+=l.dist;pt+=l.pt;rd+=l.rd;st+=l.st;gr+=l.gr;for(const k in l.nm||{})nm[k]=(nm[k]||0)+l.nm[k]}
+  const t=Math.max(r.dist,1);r.path=pt/t;r.road=rd/t;r.state=st/t;r.gr={share:Math.min(1,gr/t),names:Object.keys(nm).filter(k=>nm[k]>Math.max(150,t*.04)).sort((a,b)=>nm[b]-nm[a]).slice(0,3)};return r}
+/* part d'un tracé quelconque posée sur un GR (à 20 m près) */
+function grOn(G,co){
+  if(!G.seg){G.seg=new Map();G.adj.forEach((a,i)=>a.forEach(e=>{if(e[0]<i||e[2]<0)return;const A=G.co[i],B=G.co[e[0]],n=Math.ceil(e[1]/80);for(let j=0;j<=n;j++){const k=Math.floor((A[0]+(B[0]-A[0])*j/n)*500)+','+Math.floor((A[1]+(B[1]-A[1])*j/n)*500);(G.seg.get(k)||G.seg.set(k,new Set()).get(k)).add(i+'-'+e[0])}}))}
+  const near=c=>{const x=Math.floor(c[0]*500),y=Math.floor(c[1]*500),kx=Math.cos(rad(c[1]))*111200;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(const s of G.seg.get((x+u)+','+(y+v))||[]){const [i,j]=s.split('-'),a=G.co[i],b=G.co[j],ax=(a[0]-c[0])*kx,ay=(a[1]-c[1])*111200,bx=(b[0]-a[0])*kx,by=(b[1]-a[1])*111200,t=Math.max(0,Math.min(1,-(ax*bx+ay*by)/(bx*bx+by*by||1)));if(Math.hypot(ax+t*bx,ay+t*by)<20)return true}return false};
+  let on=0;for(let i=1;i<co.length;i++){const m=[(co[i][0]+co[i-1][0])/2,(co[i][1]+co[i-1][1])/2];if(near(m))on+=hav(co[i-1],co[i])}return on}
+/* altitudes réelles IGN pour tous les tracés en un seul appel */
+async function grAlt(routes){
+  const id=new Map(),P=[];for(const r of routes)for(const c of r.co){const k=c[0].toFixed(5)+','+c[1].toFixed(5);if(!id.has(k)){id.set(k,P.length);P.push(c)}}
+  const Z=[];
+  try{for(let i=0;i<P.length;i+=4000){const q=P.slice(i,i+4000),body=JSON.stringify({lon:q.map(c=>c[0].toFixed(5)).join('|'),lat:q.map(c=>c[1].toFixed(5)).join('|'),resource:'ign_rge_alti_wld',delimiter:'|',zonly:'true'});let j=null;for(let t=0;t<3&&!j;t++){if(t||i)await new Promise(f=>setTimeout(f,1100));try{const r=await fetch('https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json',{method:'POST',headers:{'Content-Type':'application/json'},body});if(r.ok)j=await r.json()}catch(e){}}if(!j||!j.elevations||j.elevations.length!==q.length)throw 0;Z.push(...j.elevations)}}
+  catch(e){routes.forEach(r=>{r.asc=null;r.desc=null});return}
+  let l=0;for(let i=0;i<Z.length;i++){if(!(Z[i]>-50))Z[i]=l;else l=Z[i]}
+  for(const r of routes){r.co=r.co.map(c=>[c[0],c[1],Z[id.get(c[0].toFixed(5)+','+c[1].toFixed(5))]]);[r.asc,r.desc]=grAsc(r.co)}}
+function grAsc(co){
+  const cum=cumOf(co),n=Math.floor(cum[cum.length-1]/25),e=[];let k=0;for(let i=0;i<=n;i++){const d=i*25;while(k<co.length-2&&cum[k+1]<d)k++;const f=cum[k+1]>cum[k]?(d-cum[k])/(cum[k+1]-cum[k]):0;e.push(co[k][2]+f*(co[k+1][2]-co[k][2]))}
+  const s=e.map((_,i)=>mean(e.slice(Math.max(0,i-2),i+3)));let a=0,d=0,r=s[0];for(const z of s){if(z-r>=2){a+=z-r;r=z}else if(r-z>=2){d+=r-z;r=z}}return [Math.round(a),Math.round(d)]}
+async function planGR(s,e,km,tgt,PR,base){
+  const M=km*1000,hard=x=>x.user&&/clé|Connexion|Connecte/.test(x.message);
+  toast('Je cherche les sentiers GR…');
+  const G=grGraph(await grWays(grBox(e?[s.c,e.c]:[s.c],e?Math.max(4000,hav(s.c,e.c)*.5):Math.max(4000,M*.65))));
+  const near=c=>{const o=Array.from({length:G.nc},()=>({d:Infinity,i:-1}));G.co.forEach((q,i)=>{const d=hav(c,q),x=o[G.cp[i]];if(d<x.d){x.d=d;x.i=i}});return o.sort((a,b)=>a.d-b.d)};
+  const leg=async(a,b)=>{if(hav(a,b)<40)return {co:[a,b],dist:hav(a,b),pt:0,rd:0,st:0,gr:0};const r=orsFeat((await orsCall(PR,{...base,coordinates:[a.slice(0,2),b.slice(0,2)],options:{avoid_features:['ferries']}})).features[0]);return {co:r.co.map(c=>c.slice(0,2)),dist:r.dist,pt:r.path*r.dist,rd:r.road*r.dist,st:r.state*r.dist,gr:grOn(G,r.co)}};
+  let bug=null;const soft=f=>f.catch(x=>{if(hard(x))throw x;if(!/routable|not found|could not find/i.test(x.message))bug=x;return null}),GL=p=>({...p,gr:p.dist});
+  let out=[];
+  if(e){
+    const cand=[],crow=hav(s.c,e.c);
+    for(const a of near(s.c).slice(0,8)){
+      if(a.i<0||a.d>Math.max(3000,crow*.4))continue;
+      const go=pen=>{const T=grDij(G,a.i,pen);let b=-1,bd=Infinity;for(let i=0;i<G.co.length;i++)if(T.D[i]<Infinity){const c=T.D[i]+2.5*hav(G.co[i],e.c);if(c<bd){bd=c;b=i}}const p=grPath(G,T,b),x=1.25*(a.d+hav(G.co[b],e.c)),tot=p.dist+x;return {a:a.i,b,p,tot,sh:p.dist/tot}};
+      const c=go();if(c.sh<.35||c.tot>Math.max(crow*4,crow+6000))continue;cand.push(c);
+      const d=go(c.p.keys);let sm=0;d.p.keys.forEach(k=>{if(c.p.keys.has(k))sm++});if(d.sh>=.35&&sm<d.p.keys.size*.7&&d.tot<c.tot*1.6)cand.push(d)}
+    cand.sort((x,y)=>x.tot*(1.6-x.sh)-y.tot*(1.6-y.sh));
+    toast('Je trace le parcours sur le GR…');
+    out=(await Promise.all(cand.slice(0,3).map(c=>soft((async()=>{const [u,v]=await Promise.all([leg(s.c,G.co[c.a]),leg(G.co[c.b],e.c)]);const r=grJoin([u,GL(c.p),v]);r.gr.kind='Itinéraire';return r})())))).filter(Boolean);
+  }else{
+    const A=near(s.c).filter(a=>a.i>=0&&a.d<=Math.max(600,M*.2)).slice(0,3);
+    toast('Je trace des parcours sur le GR…');
+    const sets=await Promise.all(A.map(a=>soft((async()=>{
+      const u=await leg(s.c,G.co[a.i]);if(2*u.dist>M*.6)return null;
+      const T=grDij(G,a.i),far=(L,f)=>{const c=[];for(let i=0;i<G.co.length;i++){const p=T.from[i];if(p<0)continue;const x=f(p),y=f(i);if(x<L&&y>=L)c.push(L-x<y-L?p:i)}const o=[];while(c.length&&o.length<3){let b=-1,bd=-1;for(const i of c){const d=o.length?Math.min(...o.map(j=>hav(G.co[i],G.co[j]))):hav(G.co[i],G.co[a.i]);if(d>bd){bd=d;b=i}}if(o.length&&bd<M*.12)break;o.push(b)}return o};
+      const R=[];
+      /* aller-retour : 100 % sur le GR */
+      for(const i of far(M/2-u.dist,j=>T.D[j])){const p=GL(grPath(G,T,i)),r=grJoin([u,p,grRev(p),grRev(u)]);r.gr.kind='Aller-retour';R.push(r)}
+      /* boucle entière sur des GR, quand deux GR se croisent */
+      const cy=[];for(let i=0;i<G.co.length;i++)if(T.D[i]<M)for(const q of G.adj[i])if(q[0]>i&&T.from[i]!==q[0]&&T.from[q[0]]!==i){const t=T.D[i]+T.D[q[0]]+q[1]+2*u.dist;if(Math.abs(t-M)<M*.15)cy.push([Math.abs(t-M),i,q])}
+      cy.sort((x,y)=>x[0]-y[0]);let nc=0;
+      for(const [,i,q] of cy.slice(0,60)){const p=grPath(G,T,i),z=grPath(G,T,q[0]);let sh=0;p.keys.forEach(k=>{if(z.keys.has(k))sh++});if(sh>Math.min(p.keys.size,z.keys.size)*.35)continue;const r=grJoin([u,GL(p),grRev(GL(z)),grRev(u)]);r.gr.kind='Boucle';if(R.some(x=>x.gr.kind==='Boucle'&&Math.abs(x.co.reduce((t,c)=>t+c[0],0)/x.co.length-r.co.reduce((t,c)=>t+c[0],0)/r.co.length)<.003))continue;R.push(r);if(++nc>=2)break}
+      /* boucle : aller par le GR, retour par les chemins */
+      const back=async L=>(await Promise.all(far(L,j=>T.D[j]+1.25*hav(G.co[j],s.c)).map(i=>soft((async()=>{const p=GL(grPath(G,T,i)),v=await leg(G.co[i],s.c),r=grJoin([u,p,v]);r.gr.kind='Boucle';const S0=new Set(p.co.map(c=>Math.round(c[0]*2500)+','+Math.round(c[1]*2500)));const same=v.co.filter(c=>S0.has(Math.round(c[0]*2500)+','+Math.round(c[1]*2500))).length/v.co.length;return same>.45||r.gr.share<.4?null:r})())))).filter(Boolean);
+      let B=await back(M-u.dist);if(B.length&&B.every(r=>Math.abs(r.dist-M)>M*.12))B=await back(Math.max(M*.4,M-u.dist-(mean(B.map(r=>r.dist))-M)*.8));
+      return R.concat(B)})())));
+    out=sets.filter(Boolean).flat().filter(r=>Math.abs(r.dist-M)<=M*.2);
+  }
+  if(!out.length&&bug)throw Object.assign(new Error('Le calcul du parcours GR n’a pas répondu. Réessaie dans une minute.'),{user:1});
+  if(!out.length){
+    const W=await grWays(grBox([s.c],45000));let b=null;for(const w of W)for(const q of w.P){const c=[q[0]/1e5,q[1]/1e5],d=hav(s.c,c);if(!b||d<b.d)b={d,c,n:w.n[0]}}
+    return {out:[],near:b}}
+  toast('Je calcule le dénivelé réel…');await grAlt(out);
+  out.forEach(r=>{r.climbs=r.asc==null?[]:climbsOf(r.co)});
+  const sc=r=>(r.asc==null?0:Math.min(1.5,Math.abs(r.asc/(r.dist/1000)-tgt)/Math.max(tgt,8))*.35)+(1-r.gr.share)*1.2+(e?0:Math.abs(r.dist-M)/M*2)+r.state*2;
+  out.sort((a,b)=>sc(a)-sc(b));
+  const pick=[];const add=r=>{if(r&&!pick.includes(r)&&pick.length<3)pick.push(r)};if(!e){add(out.find(r=>r.gr.kind==='Boucle'));add(out.find(r=>r.gr.kind==='Aller-retour'))}out.forEach(add);
+  if(!e)pick.sort((a,b)=>b.gr.share-a.gr.share);
+  S.rgr=G.W.map(w=>w.P.map(q=>[q[1]/1e5,q[0]/1e5]));
+  return {out:pick.map(r=>({...r,co:r.co.map(c=>c.length>2?c:[c[0],c[1],0])}))}}
 async function planRoute(){
+  S.rnote=null;S.rgr=null;
   const km=parseFloat(String(rtVal('rt-km','10')).replace(',','.'));if(!(km>0))throw Object.assign(new Error('Indique la distance.'),{user:1});
   const st=(rtVal('rt-start','')||'').trim();if(!st)throw Object.assign(new Error('Indique le départ.'),{user:1});
   const en=rtVal('rt-same','1')==='1'?'':(rtVal('rt-end','')||'').trim(),goal=rtVal('rt-goal','endurance'),def=RT_DEF[goal]||RT_DEF.endurance,inten=rtVal('rt-inten','auto'),terr=rtVal('rt-terrain','auto'),tgt=RT_INTEN[inten==='auto'?def.inten:inten]||10,tt=terr==='auto'?def.terr:terr,prof=tt==='routes'?'foot-walking':'foot-hiking',relief=goal;
@@ -878,6 +1002,10 @@ async function planRoute(){
   let rs=[];
   const base={elevation:true,instructions:false,extra_info:['waytype']};const PR='/v2/directions/'+prof+'/geojson';
   if(rtVal('rt-lieu','route')==='piste'){await planPiste(s,en,PR,base,km);return}
+  if(terr==='chemins'){
+    const e=en&&en.toLowerCase()!==st.toLowerCase()?await orsGeo(en):null,g=await planGR(s,e,km,tgt,PR,base);
+    if(g.out.length){S.rprops=g.out.map(r=>({...r,start:s.n,km,relief,tgt}));S.ri=0;S.route=S.rprops[0];S.showGpx=false;return}
+    S.rnote=g.near||{none:1}}
   if(!en||en.toLowerCase()===st.toLowerCase()){
     toast('Je calcule des boucles sur les chemins…');
     const calls=[1,2,3,4,5,6,7].map(sd=>orsCall(PR,{...base,coordinates:[s.c],options:{round_trip:{length:km*1000,points:3+(sd%3),seed:sd},avoid_features:['steps','ferries']}}).then(j=>orsFeat(j.features[0])).catch(e=>{if(e.user&&/clé|Connexion/.test(e.message))throw e;return null}));
@@ -924,6 +1052,7 @@ function paintMap(){
   const plan=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),topo=L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenTopoMap'});
   plan.addTo(m);const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'}),ign=L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{maxZoom:19,attribution:'© IGN'});L.control.layers({Plan:plan,Satellite:sat,'Satellite IGN':ign,Relief:topo}).addTo(m);
   const ll=S.route.co.map(c=>[c[1],c[0]]);
+  if(S.route.gr&&S.rgr)L.polyline(S.rgr,{color:'#E11D48',weight:2,opacity:.7,interactive:false}).addTo(m);
   L.polyline(ll,{color:'#A06BFF',weight:5}).addTo(m);
   L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#34D399',fillOpacity:1}).addTo(m);
   L.circleMarker(ll[ll.length-1],{radius:6,color:'#fff',fillColor:'#FB7185',fillOpacity:1}).addTo(m);
@@ -955,12 +1084,14 @@ function routeCard(){
    '<label class="f">Intensité du dénivelé<select id="rt-inten">'+opt('rt-inten','auto',[['auto','Selon le type'],['plat','Plat (moins de 8 m/km)'],['leger','Léger (8 à 15 m/km)'],['modere','Modéré (15 à 25 m/km)'],['fort','Fort (25 à 40 m/km)'],['tres','Très fort (plus de 40 m/km)']])+'</select></label>'+
    '<label class="f">Terrain<select id="rt-terrain">'+opt('rt-terrain','auto',[['auto','Selon le type'],['routes','Routes et trottoirs'],['mixte','Mixte'],['chemins','Chemins et GR']])+'</select></label></div>'+
    '<div class="row" style="margin-top:12px"><button class="btn" data-act="route" data-busy="route">Créer mes parcours</button></div>'+
-   '<p class="muted" style="margin:10px 0 0">Tracé calculé sur les vrais chemins : GR, voies vertes, sentiers, avec le dénivelé réel.</p>';
+   '<p class="muted" style="margin:10px 0 0">Avec « Chemins et GR », le tracé suit les sentiers balisés GR et GR de Pays, partout en France, avec le dénivelé réel.</p>'+
+   (S.rnote?'<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px"><b>Pas de parcours GR possible depuis ce départ</b><p class="muted" style="margin:4px 0 0">'+(S.rnote.none?'Aucun sentier GR à moins de 45 km.':'Le plus proche : '+esc(S.rnote.n)+', à '+fmtKm(S.rnote.d)+' km.')+' Voici des parcours sur d’autres chemins.</p>'+(S.rnote.none?'':'<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="rgr">Partir du '+esc(S.rnote.n)+'</button></div>')+'</div>':'');
   if(r&&r.co){
     const u=gmapsURL(r),pp=Math.round((r.path||0)*100),st=Math.round((r.state||0)*100);
     if((S.rprops||[]).length>1)h+='<div class="row" style="margin-top:14px">'+S.rprops.map((x,k)=>'<button class="btn '+(k===S.ri?'':'ghost')+' sm" data-act="rpick" data-i="'+k+'">Proposition '+(k+1)+'</button>').join('')+'</div>';
     h+='<div id="rmap" style="height:280px;border-radius:14px;margin:12px 0;overflow:hidden"></div>'+
-     '<div class="sstrip"><div class="t"><b>'+fmtKm(r.dist)+'</b><span>kilomètres</span></div><div class="t"><b>+'+r.asc+' m</b><span>dénivelé positif (estimé)</span></div><div class="t"><b>−'+r.desc+' m</b><span>dénivelé négatif (estimé)</span></div></div>'+
+     '<div class="sstrip"><div class="t"><b>'+fmtKm(r.dist)+'</b><span>kilomètres</span></div><div class="t"><b>'+(r.asc==null?'–':'+'+r.asc+' m')+'</b><span>dénivelé positif (estimé)</span></div><div class="t"><b>'+(r.desc==null?'–':'−'+r.desc+' m')+'</b><span>dénivelé négatif (estimé)</span></div></div>'+
+     (r.gr?'<p style="margin:10px 0 0"><span class="pill good">'+esc((r.gr.names.length?r.gr.names:['GR']).join(' + '))+'</span> <span class="pill">'+Math.round(r.gr.share*100)+' % sur sentier balisé GR</span> <span class="pill">'+esc(r.gr.kind)+'</span></p>':'')+
      '<p style="margin:10px 0 0"><span class="pill">'+pp+' % de chemins</span> '+(st>0?'<span class="pill bad">'+st+' % sur départementale ou nationale</span>':'<span class="pill good">Aucune départementale ni nationale</span>')+'</p>'+
      (r.piste?'<p style="margin:10px 0 0"><span class="pill good">Stade : '+esc(r.piste.n)+'</span></p><div class="sstrip" style="margin-top:8px"><div class="t"><b>'+fmtKm(r.piste.w)+' km</b><span>échauffement jusqu’au stade</span></div><div class="t"><b>'+fmtKm(r.piste.b)+' km</b><span>retour au calme</span></div></div>'+(()=>{const tr=r.dist/1000,L=r.piste.work?'<p style="margin:8px 0 0"><b>Au stade :</b> '+esc(r.piste.work)+'</p>':'',tip=tr<3?'Échauffement court : ajoute du footing et des gammes sur place.':tr>6?'Échauffement long : reste en allure facile.':'Échauffement et retour de bonne longueur.';return L+'<p class="muted" style="margin:6px 0 0">'+(r.piste.wk?'Séance complète : environ '+(tr+r.piste.wk).toFixed(1).replace('.',',')+' km. ':'Les tours de piste au stade s’ajoutent. ')+tip+'</p>'})():'')+
      (r.climbs&&r.climbs.length&&(r.relief==='cotes'||r.relief==='trail')?'<p style="margin:10px 0 0"><span class="pill good">'+r.climbs.length+' côte'+(r.climbs.length>1?'s':'')+' à répéter</span> meilleure : '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].len)+' m à '+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].pct)+' % (+'+(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].gain)+' m), vers le km '+fmtKm(r.climbs.slice().sort((a,b)=>b.gain-a.gain)[0].at)+'</p>':'')+
@@ -968,7 +1099,7 @@ function routeCard(){
      '<div class="row" style="margin-top:12px"><button class="btn" data-act="gpx">Télécharger le GPX</button>'+(u?'<a class="btn ghost" style="text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps</a>':'')+(r.co&&r.co.length?'<a class="btn ghost" style="text-decoration:none" href="https://earth.google.com/web/@'+r.co[Math.floor(r.co.length/2)][1].toFixed(5)+','+r.co[Math.floor(r.co.length/2)][0].toFixed(5)+',50a,2500d,35y,0h,0t,0r" target="_blank" rel="noopener">Google Earth</a>':'')+'<button class="btn ghost" data-act="rsave">Programmer</button></div>'+
      '<p class="muted" style="margin:10px 0 0">Le GPX suit exactement le tracé calculé : envoie-le à ta montre ou à Strava. Le lien Google Maps n’est qu’une approximation.</p>';
   }
-  if(saved.length)h+='<div class="list" style="margin-top:14px"><b>Parcours programmés</b>'+saved.map(x=>'<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><span><b>'+esc((x.start||'Parcours').split(',')[0])+'</b><br><span class="muted">'+(x.date?esc(dlabel(x.date))+' · ':'')+fmtKm(x.dist)+' km · +'+x.asc+' m</span></span><span class="row" style="flex-wrap:nowrap"><button class="btn ghost sm" data-act="rload" data-id="'+esc(x.id)+'">Voir</button><button class="btn ghost sm" data-act="rdel" data-id="'+esc(x.id)+'" aria-label="Supprimer">×</button></span></div>').join('')+'</div>';
+  if(saved.length)h+='<div class="list" style="margin-top:14px"><b>Parcours programmés</b>'+saved.map(x=>'<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><span><b>'+esc((x.start||'Parcours').split(',')[0])+'</b><br><span class="muted">'+(x.date?esc(dlabel(x.date))+' · ':'')+fmtKm(x.dist)+' km'+(x.asc==null?'':' · +'+x.asc+' m')+'</span></span><span class="row" style="flex-wrap:nowrap"><button class="btn ghost sm" data-act="rload" data-id="'+esc(x.id)+'">Voir</button><button class="btn ghost sm" data-act="rdel" data-id="'+esc(x.id)+'" aria-label="Supprimer">×</button></span></div>').join('')+'</div>';
   return h+'</section>'}
 function runsStrip(){const rs=S.runs.filter(r=>r.date>=PLAN_START),km=rs.reduce((a,r)=>a+(+r.distKm||0),0),last=S.runs[S.runs.length-1],v=last&&verdict(last);
   return '<div class="sstrip"><div class="t"><b>'+rs.length+'</b><span>séances depuis le 23 nov.</span></div><div class="t"><b>'+Math.round(km)+'</b><span>kilomètres courus</span></div><div class="t hi '+(v?(v.cls==='blue'?'warn':v.cls):'')+'"><b>'+(v?v.score:'–')+'</b><span>'+(v?esc(v.label)+' · dernière séance':'pas encore de séance')+'</span></div></div>'}
@@ -1370,6 +1501,7 @@ document.addEventListener('click',async e=>{
     catch(er){toast(er&&er.user?er.message:'Calcul impossible, réessaie')}
     finally{setBusy('route',false)}
     return}
+  if(a==='rgr'){const n=S.rnote;if(!n||!n.c)return;S.form['rt-start']=n.c[1].toFixed(5)+', '+n.c[0].toFixed(5);render(true);const q=$('[data-act="route"]');if(q)q.click();return}
   if(a==='rpick'){const k=+b.dataset.i;if(S.rprops&&S.rprops[k]){S.ri=k;S.route=S.rprops[k];render(true)}return}
   if(a==='gpx'){
     const r=S.route;if(!r)return;const fn=('Parcours '+fmtKm(r.dist)+' km '+(r.start||'').split(',')[0]).replace(/[^A-Za-z0-9À-ÿ .-]/g,' ').replace(/\s+/g,' ').trim().slice(0,60)+'.gpx';
